@@ -4,15 +4,11 @@
     <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
       <path d="M0,0 L12,6 L0,12 z" fill="#315b78"/>
     </marker>
-    <marker id="arrowBoth" markerWidth="12" markerHeight="12" refX="2" refY="6" orient="auto-start-reverse" markerUnits="strokeWidth">
-      <path d="M12,0 L0,6 L12,12 z" fill="#315b78"/>
-    </marker>
     <style>
       .zone-title { font-family: 'DejaVu Sans', sans-serif; font-size: 30px; font-weight: 700; fill: #17324d; }
       .box-title { font-family: 'DejaVu Sans', sans-serif; font-size: 29px; font-weight: 700; fill: #ffffff; text-anchor: middle; }
       .box-text { font-family: 'DejaVu Sans', sans-serif; font-size: 24px; fill: #ffffff; text-anchor: middle; }
       .edge { fill: none; stroke: #315b78; stroke-width: 4; marker-end: url(#arrow); }
-      .edge-both { fill: none; stroke: #315b78; stroke-width: 4; marker-start: url(#arrowBoth); marker-end: url(#arrow); }
       .edge-label { font-family: 'DejaVu Sans', sans-serif; font-size: 23px; font-weight: 600; fill: #315b78; text-anchor: middle; paint-order: stroke; stroke: #ffffff; stroke-width: 7px; stroke-linejoin: round; }
       .note { font-family: 'DejaVu Sans', sans-serif; font-size: 21px; fill: #48606f; text-anchor: middle; }
     </style>
@@ -47,23 +43,23 @@
   <text x="1305" y="195" class="box-title">MySQL</text>
   <text x="1305" y="235" class="box-text">estado persistente</text>
 
-  <path d="M300 210 H400" class="edge-both"/>
+  <path d="M300 210 H400" class="edge"/>
   <text x="350" y="120" class="edge-label">interação web</text>
-  <path d="M680 210 H790" class="edge-both"/>
+  <path d="M680 210 H790" class="edge"/>
   <text x="735" y="120" class="edge-label">HTTP / JSON</text>
   <text x="735" y="328" class="note">payload representado em hexadecimal na resposta</text>
-  <path d="M1060 210 H1180" class="edge-both"/>
+  <path d="M1060 210 H1180" class="edge"/>
   <text x="1120" y="120" class="edge-label">SQL</text>
 
   <!-- local boxes -->
   <g>
-    <rect x="90" y="655" width="220" height="150" rx="18" fill="#5b8060"/>
+    <rect x="120" y="655" width="220" height="150" rx="18" fill="#5b8060"/>
     <rect x="430" y="655" width="280" height="150" rx="18" fill="#5b8060"/>
     <rect x="840" y="655" width="250" height="150" rx="18" fill="#5b8060"/>
     <rect x="1220" y="655" width="260" height="150" rx="18" fill="#5b8060"/>
   </g>
-  <text x="200" y="715" class="box-title">QR Code</text>
-  <text x="200" y="754" class="box-text">payload binário</text>
+  <text x="230" y="715" class="box-title">QR Code</text>
+  <text x="230" y="754" class="box-text">payload binário</text>
   <text x="570" y="710" class="box-title">ESP32-CAM</text>
   <text x="570" y="747" class="box-text">câmera, firmware</text>
   <text x="570" y="779" class="box-text">e decisão local</text>
@@ -73,16 +69,14 @@
   <text x="1350" y="754" class="box-text">atuador elétrico</text>
 
   <!-- boundary crossing -->
-  <path d="M540 285 V390 Q540 410 520 410 H350 V500 H700 V620 H200 V655" class="edge"/>
-  <text x="350" y="518" class="edge-label">conversão em bytes e renderização local</text>
-  <path d="M310 730 H430" class="edge"/>
-  <text x="370" y="635" class="edge-label">canal óptico</text>
+  <path d="M540 285 V505 H60 V730 H120" class="edge"/>
+  <path d="M340 730 H430" class="edge"/>
+  <text x="385" y="635" class="edge-label">canal óptico</text>
   <path d="M710 730 H840" class="edge"/>
   <text x="775" y="635" class="edge-label">sinal HIGH</text>
   <path d="M1090 730 H1220" class="edge"/>
   <text x="1155" y="635" class="edge-label">acionamento</text>
 
-  <line x1="65" y1="450" x2="420" y2="450" stroke="#6f8a98" stroke-width="2" stroke-dasharray="10 9"/>
-  <line x1="1180" y1="450" x2="1535" y2="450" stroke="#6f8a98" stroke-width="2" stroke-dasharray="10 9"/>
-  <text x="800" y="458" class="note" style="font-weight:700">fronteira: a chave digital transporta a autorização até a tranca</text>
+  <text x="800" y="445" class="note" style="font-weight:700">fronteira: a chave digital transporta a autorização até a tranca</text>
+  <line x1="65" y1="470" x2="1535" y2="470" stroke="#6f8a98" stroke-width="2" stroke-dasharray="10 9"/>
 </svg>
