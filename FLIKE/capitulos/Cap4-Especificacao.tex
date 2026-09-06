@@ -8,19 +8,19 @@ O problema que motivou o FLIKE foi identificado a partir da experiência de um d
 
 Não foram realizadas entrevistas estruturadas, questionários, observações sistemáticas ou sessões de validação com o público-alvo. Consequentemente, os requisitos apresentados neste capítulo devem ser entendidos como requisitos de projeto definidos pelos autores, e não como necessidades validadas empiricamente junto a pessoas autistas, pessoas neurodivergentes ou usuárias da sala. Em estudo qualitativo com adultos autistas, previsibilidade, disponibilidade antecipada de informações e flexibilidade nos meios de comunicação apareceram entre os fatores relacionados à acessibilidade de espaços públicos \cite{maclennan2023sensory}. Esses resultados fundamentam a direção adotada pela equipe, mas não demonstram que o FLIKE produza os mesmos efeitos. A redução de interações presenciais e a preocupação com estímulos sensoriais orientam o projeto, porém seus efeitos sobre autonomia, constrangimento ou sobrecarga cognitiva não foram medidos.
 
-O catálogo foi consolidado retrospectivamente a partir dos enunciados produzidos no início do trabalho, do protótipo desenvolvido na disciplina Laboratório de Processadores, das decisões tomadas durante a implementação e do comportamento observado nos componentes de software, firmware e hardware. Essa consolidação também incorporou as decisões finais de escopo, como o uso exclusivo de uma aplicação web, a associação da credencial a uma tranca digital e a validação local por AES-CMAC. Propostas abandonadas, como aplicativo móvel, Bluetooth, MQTT, gateway e armazenamento S3, não integram os requisitos finais.
+O catálogo foi consolidado retrospectivamente a partir dos enunciados produzidos no início do trabalho, do protótipo desenvolvido na disciplina Laboratório de Processadores, das decisões tomadas durante a implementação e do comportamento observado nos componentes de software, firmware e hardware. Essa consolidação também incorporou as decisões finais de escopo, como o uso exclusivo de uma aplicação web, a associação da chave digital a uma tranca digital e a validação local por AES-CMAC. Propostas abandonadas, como aplicativo móvel, Bluetooth, MQTT, gateway e armazenamento S3, não integram os requisitos finais.
 
 Para tornar os enunciados verificáveis, cada requisito recebe um identificador único e um critério observável. Os requisitos funcionais descrevem comportamentos oferecidos pelo sistema; os não funcionais estabelecem qualidades ou restrições sobre esses comportamentos; e os requisitos de acessibilidade registram critérios técnicos derivados pela equipe. Decisões de implementação, como linguagens, frameworks e modelos de componentes, serão descritas como restrições ou escolhas arquiteturais, sem serem convertidas automaticamente em requisitos.
 
 \section{Escopo e fronteiras do sistema}
 
-O FLIKE abrange o cadastro e a autenticação de usuários; a representação de instituições, edifícios, salas e trancas; a solicitação e a decisão de acesso; a emissão e a apresentação de credenciais digitais em QR Code; a validação local da credencial por um dispositivo baseado em ESP32-CAM; e o acionamento de uma fechadura elétrica. O sistema também contempla consultas administrativas sobre solicitações, credenciais emitidas e seus portadores.
+O FLIKE abrange o cadastro e a autenticação de usuários; a representação de instituições, edifícios, salas e trancas; a solicitação e a decisão de acesso; a emissão e a apresentação de chaves digitais em QR Code; a validação local da chave digital por um dispositivo baseado em ESP32-CAM; e o acionamento de uma fechadura elétrica. O sistema também contempla consultas administrativas sobre solicitações, chaves digitais emitidas e seus portadores.
 
 A administração é contextual. Qualquer usuário autenticado pode ser responsável pelas instituições das quais é proprietário e, simultaneamente, solicitar acesso a instituições pertencentes a outras pessoas. Não existe uma classe distinta de cliente, um papel global de administrador, um superadministrador ou, no modelo implementado, a associação de vários responsáveis à mesma instituição.
 
-A aplicação web e a API dependem de conectividade para cadastro, autenticação, gestão, solicitação, decisão e obtenção inicial da credencial. A operação local refere-se ao momento em que a credencial já emitida é apresentada à tranca: a ESP32-CAM deve avaliá-la e comandar o circuito sem consultar o servidor. Arquiteturas nas quais a tranca não mantém comunicação direta com o servidor apresentam um compromisso entre disponibilidade local e consistência do estado de autorização, inclusive diante de revogações \cite{ho2016smartlocks}. No FLIKE, essa escolha implica aceitar a impossibilidade de revogar com confiabilidade uma credencial ainda válida quando o dispositivo não recebe atualizações do servidor.
+A aplicação web e a API dependem de conectividade para cadastro, autenticação, gestão, solicitação, decisão e obtenção inicial da chave digital. A operação local refere-se ao momento em que a chave digital já emitida é apresentada à tranca: a ESP32-CAM deve avaliá-la e comandar o circuito sem consultar o servidor. Arquiteturas nas quais a tranca não mantém comunicação direta com o servidor apresentam um compromisso entre disponibilidade local e consistência do estado de autorização, inclusive diante de revogações \cite{ho2016smartlocks}. No FLIKE, essa escolha implica aceitar a impossibilidade de revogar com confiabilidade uma chave digital ainda válida quando o dispositivo não recebe atualizações do servidor.
 
-Não fazem parte do escopo final um aplicativo móvel, a implantação operacional na Faculdade de Direito, a configuração ou a rotação do segredo pelo usuário, a comprovação de entrada, saída ou ocupação da sala e a avaliação de impacto junto ao público-alvo. O CMAC oferece autenticação da origem e integridade de uma mensagem sob a premissa de que o segredo simétrico compartilhado permaneça protegido \cite{nist2005cmac,barker2020keymanagement}; a representação dessa mensagem em QR Code, contudo, pode ser copiada ou redistribuída \cite{kieseberg2010qrcode}. Assim, a credencial registra uma autorização para determinada tranca e janela de validade, mas sua apresentação e o acionamento elétrico não comprovam, isoladamente, qual pessoa física apresentou o código, abriu a porta ou entrou no ambiente.
+Não fazem parte do escopo final um aplicativo móvel, a implantação operacional na Faculdade de Direito, a configuração ou a rotação do segredo pelo usuário, a comprovação de entrada, saída ou ocupação da sala e a avaliação de impacto junto ao público-alvo. O CMAC oferece autenticação da origem e integridade de uma mensagem sob a premissa de que o segredo simétrico compartilhado permaneça protegido \cite{nist2005cmac,barker2020keymanagement}; a representação dessa mensagem em QR Code, contudo, pode ser copiada ou redistribuída \cite{kieseberg2010qrcode}. Assim, a chave digital registra uma autorização para determinada tranca e janela de validade, mas sua apresentação e o acionamento elétrico não comprovam, isoladamente, qual pessoa física apresentou o código, abriu a porta ou entrou no ambiente.
 
 \section{Atores e entidades do domínio}
 
@@ -33,7 +33,7 @@ Os termos empregados para os atores indicam responsabilidades no sistema e não 
     \begin{tabular}{|p{0.27\textwidth}|p{0.63\textwidth}|}
         \hline
         \textbf{Ator} & \textbf{Responsabilidade} \\ \hline
-        Usuário & Pessoa cadastrada que autentica uma conta, solicita acesso e consulta as credenciais emitidas para ela. \\ \hline
+        Usuário & Pessoa cadastrada que autentica uma conta, solicita acesso e consulta as chaves digitais emitidas para ela. \\ \hline
         Responsável & Usuário que administra uma instituição de sua propriedade, sua estrutura física e as solicitações destinadas às respectivas trancas. \\ \hline
         Fornecedor ou mantenedor & Agente externo que grava previamente no dispositivo o identificador da tranca e o segredo compartilhado. O provisionamento e a rotação desse segredo estão fora do escopo do protótipo. \\ \hline
     \end{tabular}
@@ -55,13 +55,13 @@ O Quadro~\ref{qua:entidades-flike} define as entidades centrais empregadas nos r
         Tranca digital & Registro lógico associado a uma sala, a um identificador e a um segredo criptográfico simétrico. \\ \hline
         Dispositivo embarcado & Conjunto constituído por ESP32-CAM, câmera, firmware e interface elétrica, responsável pela leitura e pela decisão local. \\ \hline
         Fechadura elétrica & Atuador físico energizado pelo circuito para permitir o destravamento. \\ \hline
-        Solicitação de acesso & Pedido de uma credencial para uma tranca digital, com estado pendente, aprovado ou rejeitado. \\ \hline
-        Credencial digital & Payload binário emitido para um usuário e uma tranca, autenticado por AES-CMAC e transportado visualmente por um QR Code. \\ \hline
+        Solicitação de acesso & Pedido de uma chave digital para uma tranca digital, com estado pendente, aprovado ou rejeitado. \\ \hline
+        Chave digital & Payload binário emitido para um usuário e uma tranca, autenticado por AES-CMAC e transportado visualmente por um QR Code. \\ \hline
     \end{tabular}
     \fonte{Elaborado pelos autores.}
 \end{quadro}
 
-Neste trabalho, ``chave digital'' é um nome legado da interface para a credencial digital. O termo não deve ser confundido com a chave criptográfica simétrica, que permanece no servidor e no dispositivo, nem com uma chave mecânica. A credencial é emitida uma vez por solicitação aprovada e pode ser reapresentada durante sua janela de validade.
+Neste trabalho, os termos ``tranca digital'' e ``chave digital'' denotam modelos computacionais das entidades empregadas no controle físico de acesso. A tranca digital representa no sistema a fechadura elétrica instalada no espaço. A chave digital representa a autorização temporária concedida a um usuário para abrir determinada tranca. Para ser apresentada ao dispositivo embarcado, essa chave é codificada em um payload binário, autenticado por uma tag AES-CMAC e transportado em um QR Code. A chave digital não deve ser confundida com o segredo criptográfico simétrico compartilhado pelo servidor e pelo dispositivo.
 
 \section{Decisões arquiteturais e restrições de escopo}
 
@@ -69,31 +69,31 @@ As decisões desta seção delimitam uma realização do FLIKE e esclarecem as c
 
 \subsection{Fronteira entre aplicação conectada e decisão local}
 
-O FLIKE foi concebido como uma aplicação web apoiada por API e banco de dados. Cadastro, autenticação, administração da estrutura física, solicitação, decisão, emissão e obtenção inicial da credencial dependem de conexão. Não foi desenvolvido um aplicativo móvel nativo, nem se exige que a aplicação web continue funcionando sem acesso ao servidor. O usuário pode apresentar o QR Code enquanto o tiver disponível em seu dispositivo, seja diretamente pelo painel conectado, seja por uma cópia previamente salva.
+O FLIKE foi concebido como uma aplicação web apoiada por API e banco de dados. Cadastro, autenticação, administração da estrutura física, solicitação, decisão, emissão e obtenção inicial da chave digital dependem de conexão. Não foi desenvolvido um aplicativo móvel nativo, nem se exige que a aplicação web continue funcionando sem acesso ao servidor. O usuário pode apresentar o QR Code enquanto o tiver disponível em seu dispositivo, seja diretamente pelo painel conectado, seja por uma cópia previamente salva.
 
-A operação local começa depois da obtenção da credencial. No momento da leitura, o dispositivo embarcado interpreta o QR Code, verifica sua autenticidade e sua validade e decide sobre o acionamento sem consultar a API. Portanto, a expressão ``operação offline'' empregada neste trabalho qualifica a decisão realizada pela tranca, e não o conjunto do sistema.
+A operação local começa depois da obtenção da chave digital. No momento da leitura, o dispositivo embarcado interpreta o QR Code, verifica sua autenticidade e sua validade e decide sobre o acionamento sem consultar a API. Portanto, a expressão ``operação offline'' empregada neste trabalho qualifica a decisão realizada pela tranca, e não o conjunto do sistema.
 
-\subsection{Destino e validade da credencial}
+\subsection{Destino e validade da chave digital}
 
-Cada solicitação aprovada produz uma credencial para uma única tranca digital. Quando uma sala possui várias trancas, o pedido deve identificar aquela à qual se destina. Se uma implantação precisar acionar vários dispositivos em conjunto, poderá provisioná-los como uma mesma tranca lógica, com o mesmo identificador e segredo; essa alternativa não altera a existência de um único destino na solicitação e na credencial.
+Cada solicitação aprovada produz uma chave digital para uma única tranca digital. Quando uma sala possui várias trancas, o pedido deve identificar aquela à qual se destina. Se uma implantação precisar acionar vários dispositivos em conjunto, poderá provisioná-los como uma mesma tranca lógica, com o mesmo identificador e segredo; essa alternativa não altera a existência de um único destino na solicitação e na chave digital.
 
-A autorização é temporal: a credencial pode ser reapresentada quantas vezes forem necessárias desde o instante de emissão, inclusive, até o instante de expiração, exclusive. Esse comportamento permite entrar e sair durante o período autorizado e impede que uma credencial antiga volte a ser aceita depois de expirada. O intervalo padrão de 24 horas adotado pela implementação administrativa quando não se informa outra expiração é um parâmetro da versão desenvolvida, e não uma duração universal imposta ao domínio. A codificação binária exata e a distribuição de seus campos serão descritas no Capítulo~\ref{cap:desenvolvimento}.
+A autorização é temporal: a chave digital pode ser reapresentada quantas vezes forem necessárias desde o instante de emissão, inclusive, até o instante de expiração, exclusive. Esse comportamento permite entrar e sair durante o período autorizado e impede que uma chave digital antiga volte a ser aceita depois de expirada. O intervalo padrão de 24 horas adotado pela implementação administrativa quando não se informa outra expiração é um parâmetro da versão desenvolvida, e não uma duração universal imposta ao domínio. A codificação binária exata e a distribuição de seus campos serão descritas no Capítulo~\ref{cap:desenvolvimento}.
 
 \subsection{Segredo compartilhado e provisionamento}
 
-O servidor e o dispositivo associado à tranca compartilham um segredo simétrico, usado para calcular e verificar o AES-CMAC da credencial. O protótipo assume que o fornecedor ou mantenedor grave previamente no dispositivo esse segredo e o identificador da tranca correspondente. Configuração pelo usuário, rotação e recuperação do segredo não integram o escopo desenvolvido.
+O servidor e o dispositivo associado à tranca compartilham um segredo simétrico, usado para calcular e verificar o AES-CMAC da chave digital. O protótipo assume que o fornecedor ou mantenedor grave previamente no dispositivo esse segredo e o identificador da tranca correspondente. Configuração pelo usuário, rotação e recuperação do segredo não integram o escopo desenvolvido.
 
 Essa premissa exige proteger o material criptográfico tanto no servidor quanto no dispositivo. Além disso, como o verificador conhece o mesmo segredo que permite gerar uma tag válida, o mecanismo oferece autenticação e integridade sob segredo compartilhado, mas não constitui assinatura digital assimétrica nem produz não repúdio perante terceiros \cite{nist2005cmac,barker2020keymanagement}.
 
 \subsection{Consequências da decisão local}
 
-Uma tranca sem comunicação com o servidor não recebe imediatamente mudanças posteriores à emissão. Assim, o FLIKE não garante a revogação imediata de uma credencial já entregue e ainda válida. O projeto aceita essa limitação e restringe a autorização por meio do instante de expiração autenticado no próprio payload. Reduzir o período de validade diminui a janela de exposição, mas não cria um canal de revogação.
+Uma tranca sem comunicação com o servidor não recebe imediatamente mudanças posteriores à emissão. Assim, o FLIKE não garante a revogação imediata de uma chave digital já entregue e ainda válida. O projeto aceita essa limitação e restringe a autorização por meio do instante de expiração autenticado no próprio payload. Reduzir o período de validade diminui a janela de exposição, mas não cria um canal de revogação.
 
-A disponibilidade local também não elimina riscos externos ao procedimento criptográfico. Queda de energia impede o acionamento; perda do aparelho ou cópia do QR Code pode permitir que outra pessoa apresente a credencial; e comprometimento do segredo possibilita produzir tags que o dispositivo reconheça como autênticas. Essas limitações impedem interpretar a aprovação de uma solicitação ou o acionamento da fechadura como comprovação da identidade da pessoa que entrou no espaço.
+A disponibilidade local também não elimina riscos externos ao procedimento criptográfico. Queda de energia impede o acionamento; perda do aparelho ou cópia do QR Code pode permitir que outra pessoa apresente a chave digital; e comprometimento do segredo possibilita produzir tags que o dispositivo reconheça como autênticas. Essas limitações impedem interpretar a aprovação de uma solicitação ou o acionamento da fechadura como comprovação da identidade da pessoa que entrou no espaço.
 
 \subsection{Plataforma física demonstrada}
 
-O protótipo físico integra uma ESP32-CAM e sua câmera a um circuito de acionamento, uma fonte de alimentação e uma fechadura elétrica. Na demonstração de ponta a ponta, o dispositivo leu o QR Code, extraiu a credencial, verificou o AES-CMAC e a validade, emitiu o sinal lógico de abertura, acionou o circuito de potência e destravou a fechadura. A arquitetura, o circuito elétrico, os componentes e os procedimentos empregados nessa demonstração serão documentados no Capítulo~\ref{cap:desenvolvimento}.
+O protótipo físico integra uma ESP32-CAM e sua câmera a um circuito de acionamento, uma fonte de alimentação e uma fechadura elétrica. Na demonstração de ponta a ponta, o dispositivo leu o QR Code, extraiu a chave digital, verificou o AES-CMAC e a validade, emitiu o sinal lógico de abertura, acionou o circuito de potência e destravou a fechadura. A arquitetura, o circuito elétrico, os componentes e os procedimentos empregados nessa demonstração serão documentados no Capítulo~\ref{cap:desenvolvimento}.
 
 O acionamento físico permanece parte do escopo e da contribuição do protótipo. Ele não foi repetido como requisito funcional autônomo porque representa o resultado final do fluxo já definido pelos requisitos de leitura, validação e decisão local.
 
@@ -107,15 +107,15 @@ Os requisitos funcionais descrevem os comportamentos observáveis necessários p
 
 \subsection{Identidade e responsabilidade contextual}
 
-A identidade da conta permite relacionar solicitações e credenciais aos registros do sistema. Essa associação oferece rastreabilidade da conta e da credencial, mas não comprova que a pessoa física titular operou uma sessão ou apresentou o QR Code. A responsabilidade administrativa, por sua vez, decorre da propriedade da instituição e deve ser avaliada em cada operação.
+A identidade da conta permite relacionar solicitações e chaves digitais aos registros do sistema. Essa associação oferece rastreabilidade da conta e da chave digital, mas não comprova que a pessoa física titular operou uma sessão ou apresentou o QR Code. A responsabilidade administrativa, por sua vez, decorre da propriedade da instituição e deve ser avaliada em cada operação.
 
 \subsubsection*{RF-01 --- Cadastro e autenticação}
 
 \textbf{Enunciado:} o sistema deve permitir o cadastro e a autenticação de usuários.
 
-\textbf{Justificativa:} os fluxos de solicitação, decisão e consulta de credenciais dependem de uma conta identificável e de uma sessão autenticada. O requisito não inclui autenticação federada, autenticação multifator ou recuperação de senha, que não fazem parte do escopo final.
+\textbf{Justificativa:} os fluxos de solicitação, decisão e consulta de chaves digitais dependem de uma conta identificável e de uma sessão autenticada. O requisito não inclui autenticação federada, autenticação multifator ou recuperação de senha, que não fazem parte do escopo final.
 
-\textbf{Critério de verificação:} cadastrar uma conta com dados válidos; autenticar essa conta com as credenciais corretas; obter uma sessão aceita por uma operação protegida; e verificar que credenciais incorretas não produzem uma sessão válida.
+\textbf{Critério de verificação:} cadastrar uma conta com dados válidos; autenticar essa conta com os dados de autenticação corretos; obter uma sessão aceita por uma operação protegida; e verificar que dados de autenticação incorretos não produzem uma sessão válida.
 
 \subsubsection*{RF-02 --- Responsabilidade contextual}
 
@@ -127,13 +127,13 @@ A identidade da conta permite relacionar solicitações e credenciais aos regist
 
 \subsection{Cadastro da estrutura institucional}
 
-A representação hierárquica da estrutura física permite determinar a instituição responsável por uma solicitação e a tranca à qual uma credencial se destina. O cadastro da tranca digital também estabelece o identificador empregado no payload e o segredo necessário à autenticação local.
+A representação hierárquica da estrutura física permite determinar a instituição responsável por uma solicitação e a tranca à qual uma chave digital se destina. O cadastro da tranca digital também estabelece o identificador empregado no payload e o segredo necessário à autenticação local.
 
 \subsubsection*{RF-03 --- Gestão de instituições, edifícios, salas e trancas}
 
 \textbf{Enunciado:} o responsável deve poder cadastrar e administrar instituições, edifícios, salas e trancas digitais em uma hierarquia coerente.
 
-\textbf{Justificativa:} solicitações e credenciais precisam ser associadas a recursos físicos identificáveis e ao responsável autorizado a decidir sobre eles. A hierarquia instituição--edifício--sala--tranca fornece essa associação sem atribuir a administração a um papel global.
+\textbf{Justificativa:} solicitações e chaves digitais precisam ser associadas a recursos físicos identificáveis e ao responsável autorizado a decidir sobre eles. A hierarquia instituição--edifício--sala--tranca fornece essa associação sem atribuir a administração a um papel global.
 
 \textbf{Critério de verificação:} criar, consultar, alterar e excluir recursos em cada nível da hierarquia; verificar a preservação dos vínculos entre os níveis; rejeitar operações executadas por usuário que não seja proprietário da instituição; e impedir exclusões que violem relações ainda existentes.
 
@@ -145,13 +145,13 @@ O FLIKE representa a obtenção de acesso como um fluxo explícito: o usuário s
 
 \textbf{Enunciado:} toda solicitação de acesso deve identificar exatamente uma tranca digital destinatária.
 
-\textbf{Justificativa:} a credencial é autenticada para uma tranca, e não genericamente para uma sala. A identificação explícita evita que o sistema escolha silenciosamente um atuador quando uma sala possuir mais de uma tranca.
+\textbf{Justificativa:} a chave digital é autenticada para uma tranca, e não genericamente para uma sala. A identificação explícita evita que o sistema escolha silenciosamente um atuador quando uma sala possuir mais de uma tranca.
 
 \textbf{Critério de verificação:} criar uma solicitação e confirmar o identificador da tranca selecionada; em uma sala com várias trancas, exigir a escolha explícita e verificar que a solicitação preserva essa escolha.
 
 \subsubsection*{RF-05 --- Solicitação e acompanhamento}
 
-\textbf{Enunciado:} o usuário autenticado deve poder solicitar uma credencial para uma tranca e acompanhar o estado \texttt{pending}, \texttt{approved} ou \texttt{rejected} da solicitação.
+\textbf{Enunciado:} o usuário autenticado deve poder solicitar uma chave digital para uma tranca e acompanhar o estado \texttt{pending}, \texttt{approved} ou \texttt{rejected} da solicitação.
 
 \textbf{Justificativa:} o estado torna visível se o pedido aguarda decisão, foi aceito ou foi recusado. A consulta deve estar disponível ao solicitante e não pressupõe que a aprovação seja automática.
 
@@ -165,93 +165,93 @@ O FLIKE representa a obtenção de acesso como um fluxo explícito: o usuário s
 
 \textbf{Critério de verificação:} confirmar que o proprietário correto visualiza e decide o pedido uma única vez; que um usuário sem propriedade não consegue decidi-lo; e que uma solicitação já decidida não retorna ao estado pendente por repetição da operação.
 
-\subsection{Emissão e apresentação da credencial}
+\subsection{Emissão e apresentação da chave digital}
 
-A decisão administrativa e a emissão da credencial são etapas distintas do fluxo. A aprovação deve produzir uma credencial associada ao pedido, ao solicitante e à tranca destinatária, enquanto a rejeição encerra o pedido sem emitir credencial. A política de uma credencial por solicitação não significa uso único: o mesmo QR Code pode ser reapresentado enquanto permanecer dentro de sua janela de validade. A composição e a validação temporal da credencial serão especificadas nos requisitos dedicados ao protocolo e à tranca.
+A decisão administrativa e a emissão da chave digital são etapas distintas do fluxo. A aprovação deve produzir uma chave digital associada ao pedido, ao solicitante e à tranca destinatária, enquanto a rejeição encerra o pedido sem emitir chave digital. A política de uma chave digital por solicitação não significa uso único: o mesmo QR Code pode ser reapresentado enquanto permanecer dentro de sua janela de validade. A composição e a validação temporal da chave digital serão especificadas nos requisitos dedicados ao protocolo e à tranca.
 
 \subsubsection*{RF-07 --- Emissão condicionada à aprovação}
 
-\textbf{Enunciado:} cada solicitação aprovada deve gerar uma credencial digital, enquanto uma solicitação rejeitada não deve gerar credencial.
+\textbf{Enunciado:} cada solicitação aprovada deve gerar uma chave digital, enquanto uma solicitação rejeitada não deve gerar chave digital.
 
-\textbf{Justificativa:} a credencial materializa a autorização concedida e precisa manter relação inequívoca com o pedido, o usuário e a tranca destinatária.
+\textbf{Justificativa:} a chave digital materializa a autorização concedida e precisa manter relação inequívoca com o pedido, o usuário e a tranca destinatária.
 
-\textbf{Critério de verificação:} comparar solicitações e credenciais antes e depois de aprovar e rejeitar pedidos; verificar a existência de exatamente uma credencial para a aprovação e nenhuma para a rejeição; e confirmar os vínculos com o solicitante e a tranca.
+\textbf{Critério de verificação:} comparar solicitações e chaves digitais antes e depois de aprovar e rejeitar pedidos; verificar a existência de exatamente uma chave digital para a aprovação e nenhuma para a rejeição; e confirmar os vínculos com o solicitante e a tranca.
 
-\subsubsection*{RF-08 --- Consulta e apresentação da credencial}
+\subsubsection*{RF-08 --- Consulta e apresentação da chave digital}
 
-\textbf{Enunciado:} o usuário deve poder consultar suas credenciais emitidas e apresentar o QR Code correspondente durante a janela de validade.
+\textbf{Enunciado:} o usuário deve poder consultar suas chaves digitais emitidas e apresentar o QR Code correspondente durante a janela de validade.
 
-\textbf{Justificativa:} após a aprovação, o titular precisa recuperar a representação visual utilizada pela tranca. O requisito admite exibição persistente no painel, download para o aparelho ou solução equivalente, desde que a credencial permaneça acessível durante sua vigência. Ele não exige um aplicativo móvel nem implica operação offline da aplicação web.
+\textbf{Justificativa:} após a aprovação, o titular precisa recuperar a representação visual utilizada pela tranca. O requisito admite exibição persistente no painel, download para o aparelho ou solução equivalente, desde que a chave digital permaneça acessível durante sua vigência. Ele não exige um aplicativo móvel nem implica operação offline da aplicação web.
 
-\textbf{Critério de verificação:} autenticar o solicitante após a aprovação; recuperar a credencial emitida; renderizar o QR Code correto; confirmar sua disponibilidade durante a janela de validade; e impedir que outra conta consulte a credencial sem autorização.
+\textbf{Critério de verificação:} autenticar o solicitante após a aprovação; recuperar a chave digital emitida; renderizar o QR Code correto; confirmar sua disponibilidade durante a janela de validade; e impedir que outra conta consulte a chave digital sem autorização.
 
-\subsection{Conteúdo e autenticação da credencial}
+\subsection{Conteúdo e autenticação da chave digital}
 
-A credencial digital materializa uma autorização concedida pelo responsável. Sua função é transportar essa autorização do servidor, onde é emitida após a aprovação da solicitação, até a tranca destinatária, que precisa avaliá-la sem consultar a aplicação naquele momento. Para isso, a credencial reúne dados que identificam o sujeito, o destino e o período da autorização e acrescenta um código que permite à tranca verificar localmente sua origem e sua integridade.
+A chave digital materializa uma autorização concedida pelo responsável. Sua função é transportar essa autorização do servidor, onde é emitida após a aprovação da solicitação, até a tranca destinatária, que precisa avaliá-la sem consultar a aplicação naquele momento. Para isso, a chave digital reúne dados que identificam o sujeito, o destino e o período da autorização e acrescenta um código que permite à tranca verificar localmente sua origem e sua integridade.
 
-\subsubsection*{RF-09 --- Conteúdo da credencial}
+\subsubsection*{RF-09 --- Conteúdo da chave digital}
 
-\textbf{Enunciado:} cada credencial deve identificar o usuário autorizado e a tranca destinatária e delimitar sua janela de validade por meio dos instantes de emissão e expiração.
+\textbf{Enunciado:} cada chave digital deve identificar o usuário autorizado e a tranca destinatária e delimitar sua janela de validade por meio dos instantes de emissão e expiração.
 
-\textbf{Justificativa:} esses dados relacionam a autorização ao seu titular lógico, ao atuador correto e ao período em que poderá ser aceita. O identificador do usuário vincula a credencial a uma conta do sistema, mas não comprova a identidade física da pessoa que apresenta o QR Code.
+\textbf{Justificativa:} esses dados relacionam a autorização ao seu titular lógico, ao atuador correto e ao período em que poderá ser aceita. O identificador do usuário vincula a chave digital a uma conta do sistema, mas não comprova a identidade física da pessoa que apresenta o QR Code.
 
-\textbf{Critério de verificação:} emitir uma credencial a partir de uma solicitação aprovada; recuperar seus dados; e confirmar que usuário, tranca, emissão e expiração correspondem à autorização que originou a emissão.
+\textbf{Critério de verificação:} emitir uma chave digital a partir de uma solicitação aprovada; recuperar seus dados; e confirmar que usuário, tranca, emissão e expiração correspondem à autorização que originou a emissão.
 
-Os dados da autorização, isoladamente, não permitem detectar uma modificação. Um terceiro poderia substituir o usuário, a tranca ou a expiração antes de apresentar o QR Code. Para proteger conjuntamente esses valores, o servidor calcula uma tag AES-CMAC com o segredo simétrico compartilhado com a tranca destinatária. A tranca recalcula a tag sobre os dados recebidos e compara os resultados. O CMAC é um mecanismo de autenticação de mensagens destinado a fornecer garantia de autenticidade e integridade dos dados \cite{nist2005cmac}; ele não cifra o conteúdo da credencial nem constitui uma assinatura digital assimétrica.
+Os dados da autorização, isoladamente, não permitem detectar uma modificação. Um terceiro poderia substituir o usuário, a tranca ou a expiração antes de apresentar o QR Code. Para proteger conjuntamente esses valores, o servidor calcula uma tag AES-CMAC com o segredo simétrico compartilhado com a tranca destinatária. A tranca recalcula a tag sobre os dados recebidos e compara os resultados. O CMAC é um mecanismo de autenticação de mensagens destinado a fornecer garantia de autenticidade e integridade dos dados \cite{nist2005cmac}; ele não cifra o conteúdo da chave digital nem constitui uma assinatura digital assimétrica.
 
-\subsubsection*{RF-10 --- Autenticação da credencial}
+\subsubsection*{RF-10 --- Autenticação da chave digital}
 
-\textbf{Enunciado:} o sistema deve autenticar conjuntamente todos os dados da credencial com um código verificável localmente pela tranca destinatária.
+\textbf{Enunciado:} o sistema deve autenticar conjuntamente todos os dados da chave digital com um código verificável localmente pela tranca destinatária.
 
-\textbf{Justificativa:} a tranca precisa detectar credenciais fabricadas e alterações no usuário, na tranca ou na janela temporal sem consultar o servidor. No FLIKE, essa propriedade depende do AES-CMAC e da proteção do segredo compartilhado entre servidor e tranca; qualquer agente que obtenha esse segredo poderá produzir credenciais aceitas como autênticas.
+\textbf{Justificativa:} a tranca precisa detectar chaves digitais fabricadas e alterações no usuário, na tranca ou na janela temporal sem consultar o servidor. No FLIKE, essa propriedade depende do AES-CMAC e da proteção do segredo compartilhado entre servidor e tranca; qualquer agente que obtenha esse segredo poderá produzir chaves digitais aceitas como autênticas.
 
-\textbf{Critério de verificação:} emitir uma credencial; validar seu código de autenticação com o segredo da tranca correta; modificar separadamente cada dado protegido sem recalcular o código; e confirmar que todas as versões modificadas falham na autenticação.
+\textbf{Critério de verificação:} emitir uma chave digital; validar seu código de autenticação com o segredo da tranca correta; modificar separadamente cada dado protegido sem recalcular o código; e confirmar que todas as versões modificadas falham na autenticação.
 
 Dados da autorização e tag são codificados em uma sequência binária antes da geração do QR Code. Essa representação evita o custo adicional de converter números e bytes arbitrários em texto e reduz a densidade do símbolo apresentado à câmera. A ordem dos campos, a largura de cada valor e a serialização adotada são decisões da implementação e serão detalhadas no Capítulo~\ref{cap:desenvolvimento}.
 
 \subsection{Leitura e validação local}
 
-A câmera captura o QR Code, mas não decide se o acesso está autorizado. O leitor recupera a sequência binária transportada, e o dispositivo interpreta a credencial antes de produzir uma decisão. Essa separação permite distinguir uma leitura bem-sucedida de uma autorização: reconhecer o símbolo não implica que sua estrutura, sua autenticação, seu destino ou sua validade temporal estejam corretos.
+A câmera captura o QR Code, mas não decide se o acesso está autorizado. O leitor recupera a sequência binária transportada, e o dispositivo interpreta a chave digital antes de produzir uma decisão. Essa separação permite distinguir uma leitura bem-sucedida de uma autorização: reconhecer o símbolo não implica que sua estrutura, sua autenticação, seu destino ou sua validade temporal estejam corretos.
 
-\subsubsection*{RF-11 --- Recuperação do payload binário}
+\subsubsection*{RF-11 --- Recuperação integral do payload binário}
 
-\textbf{Enunciado:} o dispositivo embarcado deve ler o QR Code e recuperar integralmente o payload binário da credencial.
+\textbf{Enunciado:} o dispositivo embarcado deve recuperar do QR Code, sem conversões textuais, todos os bytes que compõem a chave digital.
 
-\textbf{Justificativa:} a autenticação e a interpretação dos campos dependem de os bytes recebidos serem idênticos aos emitidos. Tratá-los como texto, representação hexadecimal ou cadeia terminada por byte nulo pode alterar ou truncar a credencial.
+\textbf{Justificativa:} a chave digital é representada por uma sequência binária, e sua autenticação depende da preservação exata do conteúdo emitido pelo servidor. O QR Code pode transportar qualquer valor de byte, inclusive valores que não representam caracteres de texto. A conversão indevida para uma cadeia de caracteres, uma representação hexadecimal ou uma codificação como UTF-8 pode truncar ou modificar o payload. Isso ocorre, por exemplo, quando o byte \texttt{0x00} é interpretado como fim de uma cadeia. Qualquer alteração impede a interpretação correta dos campos e invalida a verificação do AES-CMAC.
 
-\textbf{Critério de verificação:} gerar uma credencial que contenha também bytes nulos e valores superiores a \texttt{0x7f}; apresentá-la à câmera; comparar comprimento e conteúdo recuperados no dispositivo com a sequência emitida; e rejeitar símbolos que não forneçam uma credencial completa.
+\textbf{Critério de verificação:} gerar uma chave digital de teste contendo valores binários representativos, incluindo um byte nulo e bytes que não representam caracteres ASCII; apresentá-la à câmera; comparar, byte a byte, o conteúdo e o comprimento recuperados pelo dispositivo com a sequência originalmente emitida; e confirmar que um payload truncado, excedente ou com comprimento incompatível com o protocolo é rejeitado antes da autorização.
 
-Depois da decodificação, o dispositivo precisa verificar a estrutura recebida, recalcular o código de autenticação, confirmar que a credencial se destina à própria tranca e comparar seu relógio local com os instantes protegidos de emissão e expiração. Essas condições compõem uma única decisão: a falha de qualquer uma delas deve impedir a autorização.
+Depois da decodificação, o dispositivo precisa verificar a estrutura recebida, recalcular o código de autenticação, confirmar que a chave digital se destina à própria tranca e comparar seu relógio local com os instantes protegidos de emissão e expiração. Essas condições compõem uma única decisão: a falha de qualquer uma delas deve impedir a autorização.
 
-\subsubsection*{RF-12 --- Validação local da credencial}
+\subsubsection*{RF-12 --- Validação local da chave digital}
 
-\textbf{Enunciado:} antes de autorizar o acesso, o dispositivo deve verificar localmente a estrutura da credencial, seu código de autenticação, a identidade da tranca destinatária e sua janela de validade.
+\textbf{Enunciado:} antes de autorizar o acesso, o dispositivo deve verificar localmente a estrutura da chave digital, seu código de autenticação, a identidade da tranca destinatária e sua janela de validade.
 
-\textbf{Justificativa:} uma tag válida permite detectar alterações realizadas sem conhecimento do segredo, mas não basta quando a credencial se destina a outra tranca ou está fora do período autorizado. Todas as condições precisam ser avaliadas localmente antes de uma decisão positiva.
+\textbf{Justificativa:} uma tag válida permite detectar alterações realizadas sem conhecimento do segredo, mas não basta quando a chave digital se destina a outra tranca ou está fora do período autorizado. Todas as condições precisam ser avaliadas localmente antes de uma decisão positiva.
 
-\textbf{Critério de verificação:} apresentar uma credencial válida e, separadamente, casos com estrutura, tag, identificador da tranca, emissão ou expiração inválidos; confirmar que somente o caso integralmente válido produz autorização.
+\textbf{Critério de verificação:} apresentar uma chave digital válida e, separadamente, casos com estrutura, tag, identificador da tranca, emissão ou expiração inválidos; confirmar que somente o caso integralmente válido produz autorização.
 
-A janela de autorização é fechada no instante de emissão e aberta no instante de expiração: a credencial vale quando o relógio local satisfaz \texttt{issued\_at <= agora < expires\_at}. A apresentação não consome a credencial nem depende de uma flag de uso no servidor. Assim, o usuário pode reapresentar o mesmo QR Code durante o período concedido, mas não antes dele nem a partir de seu término.
+A janela de autorização é fechada no instante de emissão e aberta no instante de expiração: a chave digital vale quando o relógio local satisfaz \texttt{issued\_at <= agora < expires\_at}. A apresentação não consome a chave digital nem depende de uma flag de uso no servidor. Assim, o usuário pode reapresentar o mesmo QR Code durante o período concedido, mas não antes dele nem a partir de seu término.
 
 \subsubsection*{RF-13 --- Reapresentação durante a janela de autorização}
 
-\textbf{Enunciado:} uma credencial autêntica destinada à tranca deve poder ser reapresentada enquanto estiver em sua janela de autorização e deve ser rejeitada antes da emissão e a partir da expiração.
+\textbf{Enunciado:} uma chave digital autêntica destinada à tranca deve poder ser reapresentada enquanto estiver em sua janela de autorização e deve ser rejeitada antes da emissão e a partir da expiração.
 
-\textbf{Justificativa:} cada solicitação aprovada produz uma credencial temporária, e não um passe consumível. O usuário pode apresentá-la quantas vezes forem necessárias dentro do período concedido; credenciais antigas não devem autorizar acessos posteriores.
+\textbf{Justificativa:} cada solicitação aprovada produz uma chave digital temporária, e não um passe consumível. O usuário pode apresentá-la quantas vezes forem necessárias dentro do período concedido; chaves digitais antigas não devem autorizar acessos posteriores.
 
-\textbf{Critério de verificação:} apresentar a mesma credencial ao menos duas vezes dentro do intervalo e confirmar duas autorizações; apresentá-la antes da emissão, exatamente na expiração e depois dela; e confirmar a rejeição nos três casos.
+\textbf{Critério de verificação:} apresentar a mesma chave digital ao menos duas vezes dentro do intervalo e confirmar duas autorizações; apresentá-la antes da emissão, exatamente na expiração e depois dela; e confirmar a rejeição nos três casos.
 
-\subsection{Consulta administrativa de credenciais}
+\subsection{Consulta administrativa de chaves digitais}
 
-O histórico administrativo do FLIKE representa credenciais emitidas e autorizações concedidas. Cada registro pode relacionar o usuário titular, a tranca destinatária e os instantes de emissão e expiração. A existência desse registro comprova que o sistema emitiu uma credencial depois da aprovação, mas não demonstra que o QR Code foi apresentado, que a fechadura abriu ou que alguém entrou no ambiente.
+O histórico administrativo do FLIKE representa chaves digitais emitidas e autorizações concedidas. Cada registro pode relacionar o usuário titular, a tranca destinatária e os instantes de emissão e expiração. A existência desse registro comprova que o sistema emitiu uma chave digital depois da aprovação, mas não demonstra que o QR Code foi apresentado, que a fechadura abriu ou que alguém entrou no ambiente.
 
-\subsubsection*{RF-14 --- Consulta administrativa de credenciais}
+\subsubsection*{RF-14 --- Consulta administrativa de chaves digitais}
 
-\textbf{Enunciado:} o responsável deve poder consultar os usuários que receberam credenciais e o histórico de credenciais emitidas para as trancas das instituições que administra.
+\textbf{Enunciado:} o responsável deve poder consultar os usuários que receberam chaves digitais e o histórico de chaves digitais emitidas para as trancas das instituições que administra.
 
 \textbf{Justificativa:} a consulta permite acompanhar as autorizações concedidas dentro do escopo administrativo do proprietário sem transformá-las em evidência de acesso físico. O resultado precisa preservar os vínculos entre usuário, tranca e período autorizado.
 
-\textbf{Critério de verificação:} emitir credenciais para trancas pertencentes a duas instituições com proprietários distintos; confirmar que cada responsável consulta somente os registros de sua instituição; verificar usuário, tranca, emissão e expiração; e confirmar que a interface não rotula a emissão como entrada, saída ou ocupação.
+\textbf{Critério de verificação:} emitir chaves digitais para trancas pertencentes a duas instituições com proprietários distintos; confirmar que cada responsável consulta somente os registros de sua instituição; verificar usuário, tranca, emissão e expiração; e confirmar que a interface não rotula a emissão como entrada, saída ou ocupação.
 
 \section{Requisitos não funcionais}
 
@@ -261,9 +261,9 @@ Os requisitos não funcionais estabelecem restrições sobre a forma como os com
 
 \textbf{Enunciado:} a decisão de autorização e o acionamento da fechadura não devem depender de consulta ao servidor no momento da leitura.
 
-\textbf{Justificativa:} a operação local permite avaliar uma credencial já emitida mesmo quando a tranca está sem conectividade. Para isso, identificador, segredo e referência temporal precisam estar disponíveis no dispositivo. Solicitação, aprovação, emissão e obtenção inicial do QR Code continuam dependentes da aplicação web e da API.
+\textbf{Justificativa:} a operação local permite avaliar uma chave digital já emitida mesmo quando a tranca está sem conectividade. Para isso, identificador, segredo e referência temporal precisam estar disponíveis no dispositivo. Solicitação, aprovação, emissão e obtenção inicial do QR Code continuam dependentes da aplicação web e da API.
 
-\textbf{Critério de verificação:} deixar o dispositivo sem conexão de rede e, com identificador, segredo e relógio disponíveis localmente, apresentar uma credencial válida; confirmar que leitura, validação, decisão e acionamento são concluídos sem comunicação com o servidor.
+\textbf{Critério de verificação:} deixar o dispositivo sem conexão de rede e, com identificador, segredo e relógio disponíveis localmente, apresentar uma chave digital válida; confirmar que leitura, validação, decisão e acionamento são concluídos sem comunicação com o servidor.
 
 \subsubsection*{RNF-02 --- Autenticação e autorização administrativa}
 
@@ -287,17 +287,17 @@ Os requisitos não funcionais estabelecem restrições sobre a forma como os com
 
 \textbf{Justificativa:} solicitação, acompanhamento, decisão e consulta do QR Code podem ocorrer em dispositivos diferentes. A adaptação do layout deve preservar a execução desses fluxos, sem exigir um aplicativo móvel separado. Responsividade, isoladamente, não demonstra acessibilidade da interface.
 
-\textbf{Critério de verificação:} executar cadastro, autenticação, solicitação, decisão administrativa e consulta da credencial nos viewports definidos para celular e computador; confirmar que textos e controles essenciais permanecem visíveis, acionáveis e sem sobreposição.
+\textbf{Critério de verificação:} executar cadastro, autenticação, solicitação, decisão administrativa e consulta da chave digital nos viewports definidos para celular e computador; confirmar que textos e controles essenciais permanecem visíveis, acionáveis e sem sobreposição.
 
-Para o transporte óptico da credencial, versão e nível de correção de erros determinam a quantidade de módulos e a capacidade do QR Code; níveis mais altos de correção reservam maior parcela do símbolo para redundância e reduzem o espaço disponível para dados \cite{denso2012qressentials}.
+Para o transporte óptico da chave digital, versão e nível de correção de erros determinam a quantidade de módulos e a capacidade do QR Code; níveis mais altos de correção reservam maior parcela do símbolo para redundância e reduzem o espaço disponível para dados \cite{denso2012qressentials}.
 
 \subsubsection*{RNF-05 --- Compatibilidade óptica do QR Code}
 
-\textbf{Enunciado:} a representação completa da credencial deve ser codificada em modo binário como QR Code versão 3, com nível L de correção de erros.
+\textbf{Enunciado:} a representação completa da chave digital deve ser codificada em modo binário como QR Code versão 3, com nível L de correção de erros.
 
-\textbf{Justificativa:} limitar a versão restringe a matriz a 29 por 29 módulos e reduz a densidade visual do símbolo para um mesmo tamanho físico. O nível L fornece a capacidade necessária à credencial do FLIKE dentro dessa versão, assumindo-se como compromisso a menor redundância para recuperação de módulos danificados.
+\textbf{Justificativa:} limitar a versão restringe a matriz a 29 por 29 módulos e reduz a densidade visual do símbolo para um mesmo tamanho físico. O nível L fornece a capacidade necessária à chave digital do FLIKE dentro dessa versão, assumindo-se como compromisso a menor redundância para recuperação de módulos danificados.
 
-\textbf{Critério de verificação:} gerar uma credencial completa; confirmar que o símbolo resultante possui matriz de 29 por 29 módulos e nível L, sem promoção para versão superior; demonstrar sua leitura pela ESP32-CAM; e, caso seja realizada medição temporal, registrar o tempo entre a apresentação do símbolo e a conclusão da leitura.
+\textbf{Critério de verificação:} gerar uma chave digital completa; confirmar que o símbolo resultante possui matriz de 29 por 29 módulos e nível L, sem promoção para versão superior; demonstrar sua leitura pela ESP32-CAM; e, caso seja realizada medição temporal, registrar o tempo entre a apresentação do símbolo e a conclusão da leitura.
 
 \section{Requisitos de acessibilidade definidos pela equipe}
 
@@ -305,19 +305,19 @@ Os requisitos desta seção foram derivados pela equipe a partir do problema que
 
 \subsubsection*{RA-01 --- Entrada sem interação humana obrigatória}
 
-\textbf{Enunciado:} depois de receber uma credencial válida, o usuário deve conseguir apresentá-la e obter o destravamento sem interação obrigatória com funcionários no momento da entrada.
+\textbf{Enunciado:} depois de receber uma chave digital válida, o usuário deve conseguir apresentá-la e obter o destravamento sem interação obrigatória com funcionários no momento da entrada.
 
-\textbf{Justificativa:} o FLIKE foi concebido para eliminar a necessidade de negociar presencialmente a liberação de uma chave no momento de usar o espaço. O requisito começa depois da emissão da credencial: a solicitação inicial ainda depende da decisão do responsável pela instituição.
+\textbf{Justificativa:} o FLIKE foi concebido para eliminar a necessidade de negociar presencialmente a liberação de uma chave no momento de usar o espaço. O requisito começa depois da emissão da chave digital: a solicitação inicial ainda depende da decisão do responsável pela instituição.
 
-\textbf{Critério de verificação:} com uma credencial previamente aprovada e disponível, executar sua apresentação, a decisão local e o destravamento sem intervenção de funcionário, contato com portaria ou consulta ao servidor.
+\textbf{Critério de verificação:} com uma chave digital previamente aprovada e disponível, executar sua apresentação, a decisão local e o destravamento sem intervenção de funcionário, contato com portaria ou consulta ao servidor.
 
 \subsubsection*{RA-02 --- Comunicação textual dos estados}
 
-\textbf{Enunciado:} a aplicação web deve comunicar por texto os estados de carregamento, sucesso e erro e a situação das solicitações e credenciais, sem depender exclusivamente de cor.
+\textbf{Enunciado:} a aplicação web deve comunicar por texto os estados de carregamento, sucesso e erro e a situação das solicitações e chaves digitais, sem depender exclusivamente de cor.
 
 \textbf{Justificativa:} rótulos textuais tornam o estado explícito e evitam que uma diferença cromática seja o único meio de transmitir informação. O eMAG recomenda que cor e outras características sensoriais não sejam usadas isoladamente para comunicar conteúdo e que erros e orientações sejam apresentados de forma clara \cite{brasil2014emag}.
 
-\textbf{Critério de verificação:} percorrer os fluxos principais e provocar estados de carregamento, sucesso e erro; verificar mensagens textuais correspondentes; e confirmar que \texttt{pending}, \texttt{approved}, \texttt{rejected}, credencial válida e credencial expirada podem ser distinguidos sem interpretar apenas cores.
+\textbf{Critério de verificação:} percorrer os fluxos principais e provocar estados de carregamento, sucesso e erro; verificar mensagens textuais correspondentes; e confirmar que \texttt{pending}, \texttt{approved}, \texttt{rejected}, chave digital válida e chave digital expirada podem ser distinguidos sem interpretar apenas cores.
 
 \subsubsection*{RA-03 --- Sequência previsível da solicitação}
 
@@ -349,21 +349,21 @@ Os Quadros~\ref{qua:rastreabilidade-rf-web} a~\ref{qua:rastreabilidade-ra} regis
     \begin{tabular}{|>{\centering\arraybackslash}p{0.09\textwidth}|>{\raggedright\arraybackslash}p{0.35\textwidth}|>{\raggedright\arraybackslash}p{0.46\textwidth}|}
         \hline
         \textbf{ID} & \textbf{Origem resumida} & \textbf{Evidência necessária} \\ \hline
-        RF-01 & Fluxo de identidade implementado e associação das operações a contas. & Cadastro, autenticação, rejeição de credenciais incorretas e acesso a operação protegida. \\ \hline
+        RF-01 & Fluxo de identidade implementado e associação das operações a contas. & Cadastro, autenticação, rejeição de dados de autenticação incorretos e acesso a operação protegida. \\ \hline
         RF-02 & Modelo no qual a propriedade da instituição define a responsabilidade administrativa. & Cenário com duas contas e instituições próprias e alheias. \\ \hline
         RF-03 & Modelo hierárquico implementado e identificação dos recursos físicos administrados. & Operações na hierarquia e tentativas autorizadas e não autorizadas. \\ \hline
-        RF-04 & Decisão de associar solicitação e credencial a uma única tranca lógica. & Sala com múltiplas trancas e confirmação do destino escolhido. \\ \hline
+        RF-04 & Decisão de associar solicitação e chave digital a uma única tranca lógica. & Sala com múltiplas trancas e confirmação do destino escolhido. \\ \hline
         RF-05 & Fluxo definido pela equipe para substituir a retirada informal de chaves. & Criação de pedido, acompanhamento dos três estados e isolamento entre usuários. \\ \hline
         RF-06 & Responsabilidade do proprietário sobre pedidos destinados às trancas de sua instituição. & Aprovação e rejeição pelo proprietário e bloqueio de terceiros. \\ \hline
-        RF-07 & Política de uma credencial por solicitação aprovada. & Emissão após aprovação, ausência após rejeição e inexistência de emissão duplicada. \\ \hline
-        RF-08 & Necessidade de o titular obter e apresentar a credencial emitida. & Consulta do próprio QR Code durante a validade e bloqueio para outra conta. \\ \hline
+        RF-07 & Política de uma chave digital por solicitação aprovada. & Emissão após aprovação, ausência após rejeição e inexistência de emissão duplicada. \\ \hline
+        RF-08 & Necessidade de o titular obter e apresentar a chave digital emitida. & Consulta do próprio QR Code durante a validade e bloqueio para outra conta. \\ \hline
     \end{tabular}
     \fonte{Elaborado pelos autores.}
 \end{quadro}
 
 \begin{quadro}[htb]
-    \caption{Rastreabilidade de RF-09 a RF-14: credencial e decisão local}
-    \label{qua:rastreabilidade-rf-credencial}
+    \caption{Rastreabilidade de RF-09 a RF-14: chave digital e decisão local}
+    \label{qua:rastreabilidade-rf-chave-digital}
     \small
     \renewcommand{\arraystretch}{1.12}
     \begin{tabular}{|>{\centering\arraybackslash}p{0.09\textwidth}|>{\raggedright\arraybackslash}p{0.35\textwidth}|>{\raggedright\arraybackslash}p{0.46\textwidth}|}
@@ -371,9 +371,9 @@ Os Quadros~\ref{qua:rastreabilidade-rf-web} a~\ref{qua:rastreabilidade-ra} regis
         \textbf{ID} & \textbf{Origem resumida} & \textbf{Evidência necessária} \\ \hline
         RF-09 & Protocolo final de autorização temporal para usuário e tranca identificados. & Decodificação e comparação dos quatro dados da autorização. \\ \hline
         RF-10 & Detecção local de fabricação ou alteração por meio de AES-CMAC. & Vetor válido e adulteração individual de cada campo protegido. \\ \hline
-        RF-11 & Transporte binário pelo QR Code e restrições observadas na leitura embarcada. & Comparação byte a byte, incluindo bytes nulos e superiores a \texttt{0x7f}. \\ \hline
+        RF-11 & Transporte binário pelo QR Code e restrições observadas na leitura embarcada. & Comparação byte a byte, incluindo bytes nulos e valores que não representam caracteres ASCII. \\ \hline
         RF-12 & Decisão local que combina estrutura, autenticação, destino e validade. & Casos válidos e inválidos para cada condição da decisão. \\ \hline
-        RF-13 & Política de credencial temporária reutilizável durante a janela concedida. & Reapresentação e testes antes da emissão, na expiração e depois dela. \\ \hline
+        RF-13 & Política de chave digital temporária reutilizável durante a janela concedida. & Reapresentação e testes antes da emissão, na expiração e depois dela. \\ \hline
         RF-14 & Fluxo administrativo para acompanhar autorizações concedidas. & Consultas cruzadas entre instituições e conferência dos dados exibidos. \\ \hline
     \end{tabular}
     \fonte{Elaborado pelos autores.}

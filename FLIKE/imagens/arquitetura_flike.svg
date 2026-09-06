@@ -20,68 +20,69 @@
 
   <rect width="1600" height="900" fill="#ffffff"/>
 
-  <rect x="35" y="45" width="1530" height="355" rx="24" fill="#edf6fb" stroke="#87b8d4" stroke-width="3"/>
-  <text x="75" y="92" class="zone-title">Gestão conectada</text>
-  <text x="1300" y="89" class="note">cadastro, solicitação, decisão e emissão</text>
+  <rect x="35" y="30" width="1530" height="330" rx="24" fill="#edf6fb" stroke="#87b8d4" stroke-width="3"/>
+  <text x="75" y="78" class="zone-title">Gestão conectada</text>
+  <text x="1300" y="75" class="note">cadastro, solicitação, decisão e emissão</text>
 
-  <rect x="35" y="440" width="1530" height="405" rx="24" fill="#f3f7f1" stroke="#9ab58d" stroke-width="3"/>
-  <text x="75" y="488" class="zone-title">Validação e acionamento locais</text>
-  <text x="1280" y="485" class="note">sem consulta ao servidor no instante da leitura</text>
+  <rect x="35" y="540" width="1530" height="330" rx="24" fill="#f3f7f1" stroke="#9ab58d" stroke-width="3"/>
+  <text x="75" y="588" class="zone-title">Validação e acionamento locais</text>
+  <text x="1280" y="585" class="note">sem consulta ao servidor no instante da leitura</text>
 
   <!-- connected boxes -->
   <g>
-    <rect x="90" y="155" width="245" height="145" rx="18" fill="#2f6f9f"/>
-    <rect x="430" y="155" width="300" height="145" rx="18" fill="#2f6f9f"/>
-    <rect x="825" y="155" width="285" height="145" rx="18" fill="#2f6f9f"/>
-    <rect x="1205" y="155" width="265" height="145" rx="18" fill="#2f6f9f"/>
+    <rect x="70" y="135" width="230" height="150" rx="18" fill="#2f6f9f"/>
+    <rect x="400" y="135" width="280" height="150" rx="18" fill="#2f6f9f"/>
+    <rect x="790" y="135" width="270" height="150" rx="18" fill="#2f6f9f"/>
+    <rect x="1180" y="135" width="250" height="150" rx="18" fill="#2f6f9f"/>
   </g>
-  <text x="212" y="210" class="box-title">Pessoa</text>
-  <text x="212" y="244" class="box-text">solicitante ou</text>
-  <text x="212" y="274" class="box-text">responsável</text>
-  <text x="580" y="205" class="box-title">Frontend</text>
-  <text x="580" y="240" class="box-title" style="font-size:22px">Next.js / React</text>
-  <text x="580" y="276" class="box-text">interface e QR Code</text>
-  <text x="967" y="205" class="box-title">API FastAPI</text>
-  <text x="967" y="242" class="box-text">regras e emissão</text>
-  <text x="967" y="273" class="box-text">da credencial</text>
-  <text x="1337" y="210" class="box-title">MySQL</text>
-  <text x="1337" y="248" class="box-text">estado persistente</text>
+  <text x="185" y="192" class="box-title">Pessoa</text>
+  <text x="185" y="228" class="box-text">solicitante ou</text>
+  <text x="185" y="260" class="box-text">responsável</text>
+  <text x="540" y="188" class="box-title">Frontend</text>
+  <text x="540" y="225" class="box-title" style="font-size:22px">Next.js / React</text>
+  <text x="540" y="260" class="box-text">interface e QR Code</text>
+  <text x="925" y="190" class="box-title">API FastAPI</text>
+  <text x="925" y="228" class="box-text">regras e emissão</text>
+  <text x="925" y="260" class="box-text">da chave digital</text>
+  <text x="1305" y="195" class="box-title">MySQL</text>
+  <text x="1305" y="235" class="box-text">estado persistente</text>
 
-  <path d="M335 228 H430" class="edge-both"/>
-  <text x="382" y="140" class="edge-label">interação web</text>
-  <path d="M730 228 H825" class="edge-both"/>
-  <text x="777" y="140" class="edge-label">HTTP / JSON</text>
-  <text x="777" y="330" class="note">payload representado em hexadecimal na resposta</text>
-  <path d="M1110 228 H1205" class="edge-both"/>
-  <text x="1158" y="140" class="edge-label">SQL</text>
+  <path d="M300 210 H400" class="edge-both"/>
+  <text x="350" y="120" class="edge-label">interação web</text>
+  <path d="M680 210 H790" class="edge-both"/>
+  <text x="735" y="120" class="edge-label">HTTP / JSON</text>
+  <text x="735" y="328" class="note">payload representado em hexadecimal na resposta</text>
+  <path d="M1060 210 H1180" class="edge-both"/>
+  <text x="1120" y="120" class="edge-label">SQL</text>
 
   <!-- local boxes -->
   <g>
-    <rect x="180" y="585" width="245" height="145" rx="18" fill="#5b8060"/>
-    <rect x="530" y="585" width="300" height="145" rx="18" fill="#5b8060"/>
-    <rect x="940" y="585" width="270" height="145" rx="18" fill="#5b8060"/>
-    <rect x="1320" y="585" width="205" height="145" rx="18" fill="#5b8060"/>
+    <rect x="90" y="655" width="220" height="150" rx="18" fill="#5b8060"/>
+    <rect x="430" y="655" width="280" height="150" rx="18" fill="#5b8060"/>
+    <rect x="840" y="655" width="250" height="150" rx="18" fill="#5b8060"/>
+    <rect x="1220" y="655" width="260" height="150" rx="18" fill="#5b8060"/>
   </g>
-  <text x="302" y="640" class="box-title">QR Code</text>
-  <text x="302" y="678" class="box-text">payload binário</text>
-  <text x="680" y="635" class="box-title">ESP32-CAM</text>
-  <text x="680" y="672" class="box-text">câmera, firmware</text>
-  <text x="680" y="702" class="box-text">e decisão local</text>
-  <text x="1075" y="635" class="box-title">Circuito</text>
-  <text x="1075" y="672" class="box-text">transistor e relé</text>
-  <text x="1422" y="635" class="box-title">Fechadura</text>
-  <text x="1422" y="672" class="box-text">atuador elétrico</text>
+  <text x="200" y="715" class="box-title">QR Code</text>
+  <text x="200" y="754" class="box-text">payload binário</text>
+  <text x="570" y="710" class="box-title">ESP32-CAM</text>
+  <text x="570" y="747" class="box-text">câmera, firmware</text>
+  <text x="570" y="779" class="box-text">e decisão local</text>
+  <text x="965" y="715" class="box-title">Circuito</text>
+  <text x="965" y="754" class="box-text">transistor e relé</text>
+  <text x="1350" y="715" class="box-title">Fechadura</text>
+  <text x="1350" y="754" class="box-text">atuador elétrico</text>
 
   <!-- boundary crossing -->
-  <path d="M580 300 V470 Q580 520 530 520 H302 V585" class="edge"/>
-  <text x="468" y="540" class="edge-label">conversão em bytes e renderização local</text>
-  <path d="M425 658 H530" class="edge"/>
-  <text x="477" y="572" class="edge-label">canal óptico</text>
-  <path d="M830 658 H940" class="edge"/>
-  <text x="885" y="572" class="edge-label">sinal HIGH</text>
-  <path d="M1210 658 H1320" class="edge"/>
-  <text x="1265" y="572" class="edge-label">acionamento</text>
+  <path d="M540 285 V390 Q540 410 520 410 H350 V500 H700 V620 H200 V655" class="edge"/>
+  <text x="350" y="518" class="edge-label">conversão em bytes e renderização local</text>
+  <path d="M310 730 H430" class="edge"/>
+  <text x="370" y="635" class="edge-label">canal óptico</text>
+  <path d="M710 730 H840" class="edge"/>
+  <text x="775" y="635" class="edge-label">sinal HIGH</text>
+  <path d="M1090 730 H1220" class="edge"/>
+  <text x="1155" y="635" class="edge-label">acionamento</text>
 
-  <line x1="65" y1="420" x2="1535" y2="420" stroke="#6f8a98" stroke-width="2" stroke-dasharray="10 9"/>
-  <text x="800" y="414" class="note" style="font-weight:700">fronteira: a credencial transporta a autorização até a tranca</text>
+  <line x1="65" y1="450" x2="420" y2="450" stroke="#6f8a98" stroke-width="2" stroke-dasharray="10 9"/>
+  <line x1="1180" y1="450" x2="1535" y2="450" stroke="#6f8a98" stroke-width="2" stroke-dasharray="10 9"/>
+  <text x="800" y="458" class="note" style="font-weight:700">fronteira: a chave digital transporta a autorização até a tranca</text>
 </svg>
