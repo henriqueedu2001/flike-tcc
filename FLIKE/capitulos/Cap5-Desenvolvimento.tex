@@ -8,7 +8,7 @@ A parte conectada compreende cadastro, autenticação, administração da estrut
 
 A parte local começa quando esse QR Code é apresentado à câmera da ESP32-CAM. O dispositivo recupera o payload, verifica sua estrutura, seu destino, sua janela temporal e seu código de autenticação e, quando a decisão é positiva, produz o sinal lógico enviado ao circuito de acionamento. Essa decisão não exige consulta à API no momento da leitura. A expressão ``operação local'' empregada neste capítulo refere-se a essa etapa; a obtenção inicial da chave digital continua dependente da aplicação conectada.
 
-As seções seguintes descrevem primeiro a arquitetura e o modelo de dados e depois detalham aplicação, chave digital, dispositivo físico, segurança e avaliação. A descrição combina o código preservado nos repositórios, a documentação técnica e as demonstrações confirmadas pela equipe. A existência de código é tratada como evidência de implementação, enquanto o atendimento dos requisitos será confrontado posteriormente com testes e resultados.
+As seções seguintes descrevem primeiro a arquitetura e o modelo de dados e depois detalham aplicação, chave digital, dispositivo físico, segurança e avaliação. A descrição combina o código preservado nos repositórios, a documentação técnica, os testes executados e as demonstrações confirmadas pela equipe. A existência de código é tratada como evidência de implementação, enquanto o atendimento dos requisitos é confrontado na Seção~\ref{sec:verificacao} com a natureza de cada evidência disponível. As referências de versão usadas nesta descrição estão reunidas no Apêndice~\ref{ap:reproducao}.
 
 \section{Arquitetura do FLIKE}
 
@@ -18,7 +18,7 @@ A arquitetura organiza as responsabilidades em torno do percurso da autorizaçã
 
 O usuário interage com o frontend executado no navegador. A interface envia requisições HTTP em JSON à API FastAPI, que reúne as regras de autenticação, propriedade institucional, solicitação, aprovação e emissão. A API acessa o banco MySQL para consultar e persistir o estado do domínio. Quando uma chave digital é consultada, seu payload binário é representado em hexadecimal na resposta JSON; o frontend reconstrói os bytes e gera o QR Code localmente.
 
-No espaço físico, o QR Code funciona como canal óptico entre a aplicação e a ESP32-CAM. A câmera captura o símbolo, e o firmware decodifica e avalia a chave digital com o identificador, o relógio e o segredo provisionados no dispositivo. Uma autorização positiva produz um sinal lógico \texttt{HIGH}. O estágio com transistor e relé adapta esse comando ao circuito da fechadura elétrica. O Quadro~\ref{qua:componentes-flike} resume as responsabilidades sem antecipar os detalhes das seções dedicadas a cada subsistema.
+No espaço físico, o QR Code funciona como canal óptico entre a aplicação e a ESP32-CAM. A câmera captura o símbolo, e o firmware decodifica e avalia a chave digital com o identificador, o relógio e o segredo provisionados no dispositivo. Uma autorização positiva produz um pulso em nível lógico alto no GPIO15, que também acende um LED verde; uma rejeição acende, por dois segundos e sem piscar, um LED vermelho ligado ao GPIO12. O estágio com transistor e relé adapta o comando de abertura ao circuito da fechadura elétrica. O Quadro~\ref{qua:componentes-flike} resume as responsabilidades sem antecipar os detalhes das seções dedicadas a cada subsistema.
 
 \begin{quadro}[htb]
     \caption{Componentes e responsabilidades na arquitetura do FLIKE}
@@ -31,7 +31,7 @@ No espaço físico, o QR Code funciona como canal óptico entre a aplicação e 
         API FastAPI & Autenticar contas, aplicar regras do domínio, decidir operações administrativas e emitir chaves digitais. & Não participa da decisão física no instante da leitura. \\ \hline
         Banco MySQL & Persistir usuários, estrutura institucional, trancas, solicitações, chaves digitais e registros previstos. & Representa estado lógico; não comprova por si só um evento físico. \\ \hline
         QR Code & Transportar visualmente o payload binário já emitido até a câmera. & Pode ser copiado; não executa autenticação por si próprio. \\ \hline
-        ESP32-CAM e firmware & Capturar o símbolo, recuperar o payload, decidir localmente e emitir o comando lógico. & Opera com dados, relógio e segredo disponíveis no dispositivo. \\ \hline
+        ESP32-CAM e firmware & Capturar o símbolo, recuperar o payload, decidir localmente, emitir o comando lógico e sinalizar a rejeição. & Opera com dados, relógio e segredo disponíveis no dispositivo. \\ \hline
         Circuito e fechadura & Adaptar o sinal lógico e realizar o destravamento elétrico. & O comando não comprova que a porta abriu ou que uma pessoa entrou. \\ \hline
     \end{tabular}
     \fonte{Elaborado pelos autores.}
@@ -120,7 +120,7 @@ No fluxo do responsável, a mesma aplicação apresenta somente instituições, 
 
 \subsection{Fluxo de solicitação e emissão}
 
-A Figura~\ref{fig:fluxo-solicitacao-emissao} reúne o caminho principal sem antecipar o formato interno da chave digital. Na primeira etapa, o solicitante escolhe a tranca por meio da aplicação. O frontend envia o pedido autenticado, a API associa o usuário extraído do token e o banco persiste o estado pendente. A resposta confirma o registro, mas ainda não contém uma autorização.
+A Figura~\ref{fig:fluxo-solicitacao-emissao} reúne o caminho principal sem antecipar o formato interno da chave digital. Na primeira etapa, o solicitante escolhe instituição, edifício e sala, e a aplicação associa ao pedido a primeira tranca retornada para essa sala, sem permitir a escolha entre trancas de um mesmo espaço. O frontend envia o pedido autenticado, a API associa o usuário extraído do token e o banco persiste o estado pendente. A resposta confirma o registro, mas ainda não contém uma autorização.
 
 Na segunda etapa, o responsável consulta os pedidos relacionados às instituições que possui. Quando envia sua decisão, a API verifica novamente a propriedade da tranca e o estado do pedido. Uma rejeição encerra o fluxo administrativo sem chave digital. Uma aprovação cria o payload autenticado, persiste a chave digital e altera o pedido para \texttt{approved}. Por padrão, sua janela termina 24 horas depois desse instante; uma expiração diferente pode ser informada no contrato da API.
 
@@ -140,7 +140,7 @@ Em consulta posterior, o painel do solicitante recupera a chave digital emitida 
 
 O FLIKE representa computacionalmente os principais elementos do controle de acesso por meio dos conceitos de tranca digital e chave digital. A tranca digital corresponde, no sistema, à fechadura elétrica instalada no espaço físico. A chave digital representa a autorização concedida a um usuário para abrir uma tranca específica durante determinado intervalo de tempo. Solicitação, chave digital e QR Code têm papéis distintos: a solicitação registra o pedido e sua decisão; a chave digital reúne os dados autenticados da autorização; e o QR Code é o meio óptico pelo qual esses dados chegam ao dispositivo embarcado.
 
-O segredo criptográfico também não integra a chave digital. O backend e a tranca destinatária possuem previamente uma cópia desse valor, provisionado no dispositivo pelo fornecedor na programação da ESP32-CAM. O servidor usa o segredo para produzir o código de autenticação, e o dispositivo o usa para verificar o código recebido. Esse arranjo permite a decisão local, mas faz da proteção do segredo uma premissa de segurança do sistema.
+O segredo criptográfico também não integra a chave digital. O backend e a tranca destinatária possuem previamente uma cópia desse valor. Na versão de demonstração do backend, o segredo de 32 bytes é gerado aleatoriamente quando a tranca é cadastrada; o mantenedor o transfere para o dispositivo antes da gravação do firmware, conforme a Subseção~\ref{subsec:firmware}. O servidor usa o segredo para produzir o código de autenticação, e o dispositivo o usa para verificar o código recebido. Esse arranjo permite a decisão local, mas faz da proteção do segredo uma premissa de segurança do sistema.
 
 O ciclo nominal possui quatro transições. Primeiro, o servidor registra a solicitação pendente. Segundo, o responsável a aprova ou rejeita. Terceiro, somente uma aprovação produz a chave digital, cuja emissão inicia a janela de autorização. Quarto, o titular apresenta o QR Code à tranca durante essa janela. A apresentação não consome a autorização: o mesmo símbolo pode ser lido novamente até o instante de expiração.
 
@@ -207,44 +207,56 @@ O dispositivo foi construído com uma placa ESP32-CAM no arranjo AI-Thinker e um
 
 A ESP32 integra processador, memória, periféricos digitais e recursos de comunicação adequados à prototipação de sistemas embarcados. No FLIKE, sua função relevante é concentrar aquisição óptica, validação da chave digital e geração do sinal de controle próximo ao atuador. O produto não depende de seus rádios durante a decisão de acesso. A ausência de tráfego nesse instante reduz a dependência operacional, mas não transforma a placa em componente endurecido contra extração física de segredo.
 
-\subsection{Firmware de validação}
+\subsection{Firmware de validação} \label{subsec:firmware}
 
-O firmware preservado no repositório registra a integração entre a biblioteca da câmera e o cálculo AES-CMAC da biblioteca Mbed TLS. Ele separa os 32 bytes de dados dos 16 bytes finais, recalcula a tag com AES-256 e compara o resultado. Essa versão arquivada imprime o conteúdo e o resultado no monitor serial; não contém, no mesmo commit, todas as verificações e o acionamento usados no ensaio final.
+O firmware está versionado em repositório próprio, e a versão descrita nesta monografia corresponde ao commit \texttt{1a475c8}, de 5 de dezembro de 2026. O projeto é compilado com PlatformIO para a placa \texttt{esp32cam}, na plataforma \texttt{espressif32} 6.9.0, e utiliza a biblioteca ESP32QRCodeReader para a aquisição. O código está dividido em quatro módulos: leitura do QR Code, cálculo do AES-CMAC, decisão sobre a chave digital e laço principal com os sinais de saída. O Apêndice~\ref{ap:reproducao} reúne as versões, os comandos de compilação e o procedimento de configuração.
 
-Na versão gravada para a demonstração integrada, o processamento também confirmou o comprimento, recuperou os quatro inteiros em ordem \textit{big-endian}, comparou \texttt{digital\_lock\_id} com o identificador provisionado, avaliou \texttt{issued\_at} e \texttt{expires\_at} e emitiu \texttt{HIGH} somente após a aceitação. O código-fonte exato desse ensaio não foi preservado no repositório. Essa lacuna impede reproduzir a imagem de firmware a partir do controle de versão, mas não elimina o resultado observado na demonstração física, descrito na Subseção~\ref{subsec:demonstracao-fisica}.
+O AES-CMAC é calculado por uma implementação própria do algoritmo do NIST SP 800-38B construída sobre a cifra AES em bloco do Mbed TLS \cite{nist2005cmac}. Essa escolha substituiu a chamada direta à função CMAC do Mbed TLS, descrita na versão anterior deste texto, porque a biblioteca pré-compilada do ambiente Arduino-ESP32 2.x não habilita esse modo. A implementação deriva as subchaves $K_1$ e $K_2$, completa o último bloco quando necessário e encadeia os blocos com vetor inicial nulo. Sua conformidade foi verificada contra os exemplos AES-256 da norma, conforme a Subseção~\ref{subsec:estrategia}.
+
+A decisão segue uma ordem fixa. Primeiro, o firmware exige exatamente 48 bytes, de modo que conteúdos truncados, excedentes ou textuais são recusados antes de qualquer leitura de campo. Em seguida, recalcula a tag sobre os 32 bytes de dados e a compara com os 16 bytes recebidos por meio de uma comparação de tempo constante, que percorre todos os bytes independentemente da posição da primeira diferença. Somente depois da autenticação os campos passam a ser tratados como confiáveis: o identificador destinatário é comparado com o identificador provisionado, e a janela temporal é avaliada quando o relógio foi ajustado. Cada rejeição recebe um motivo próprio, impresso no monitor serial: comprimento inválido, tag divergente, tranca diferente, chave ainda não vigente ou chave expirada.
+
+Diante de uma decisão positiva, o firmware mantém o GPIO15 em nível alto por um segundo e depois o desliga, pois a bobina da fechadura foi projetada para pulsos curtos; durante esse pulso, o LED verde ligado ao mesmo pino permanece aceso. Diante de uma rejeição, acende o LED vermelho do GPIO12 por dois segundos. Em ambos os casos, a leitura é suspensa por mais dois segundos, para que o mesmo símbolo mantido diante da câmera não produza acionamentos sucessivos. Na inicialização, o pino do relé é colocado em nível baixo antes de qualquer outra configuração, e o LED de flash da placa permanece apagado.
+
+O identificador e o segredo da tranca não ficam no código versionado. Um arquivo de configuração local, excluído do controle de versão, é gerado por um script de provisionamento que lê a tranca escolhida no banco do backend e grava os dois valores sem exibi-los no terminal. Na ausência desse arquivo, o firmware usa valores de teste públicos, que só autenticam chaves geradas para o teste de bancada. Esse procedimento organiza o provisionamento manual previsto no escopo, mas não constitui interface de administração, rotação ou armazenamento protegido do segredo.
+
+A versão \texttt{1a475c8} mantém habilitada uma tarefa de depuração que alterna o GPIO2 a cada segundo para indicar que o firmware está em execução. Nenhum componente está ligado a esse pino no esquema da Figura~\ref{fig:circuito-eletrico-flike}; ainda assim, a tarefa deve ser desabilitada na gravação final, pois um LED conectado a ele produziria luz intermitente, contrária ao requisito RA-04.
 
 \subsection{Circuito de acionamento}
 
-O estágio elétrico reaproveita a topologia construída pelos autores em um projeto anterior da disciplina Laboratório de Processadores, antecedente histórico do FLIKE. O sinal lógico da ESP32-CAM chega à base de um transistor NPN 2N2222 por um resistor de 1~k$\Omega$. O transistor funciona como chave e condiciona o comando aplicado à entrada do módulo de relé de 12~V; um segundo resistor de 1~k$\Omega$ estabelece o nível de repouso. O contato normalmente aberto do relé comuta a alimentação da fechadura Papaiz AA-ERL200P.
+O estágio elétrico deriva da topologia construída pelos autores em um projeto anterior da disciplina Laboratório de Processadores, antecedente histórico do FLIKE, e foi revisado durante a integração. A Figura~\ref{fig:circuito-eletrico-flike} apresenta o esquema correspondente à versão atual do firmware. O GPIO15 chega à base de um transistor NPN 2N2222 por um resistor R1 de 1~k$\Omega$. Um resistor R2 de 10~k$\Omega$, entre base e terra, mantém o transistor em corte enquanto o pino ainda não foi configurado na inicialização. O coletor é ligado a 5~V por um resistor R3 de 1~k$\Omega$ e alimenta a entrada IN de um módulo de relé com bobina SRD-05VDC. Com o GPIO15 em nível alto, o transistor conduz e leva essa entrada a nível baixo, condição que aciona o módulo.
 
-O circuito usa duas alimentações. Um carregador de celular adaptado fornece a baixa tensão da ESP32-CAM, enquanto uma fonte chaveada de 12~V alimenta relé e fechadura. Essa separação permite que o pino digital controle uma carga que não pode ser acionada diretamente pelo microcontrolador. A Figura~\ref{fig:circuito-eletrico-flike} registra a topologia; o ramo de acionamento manual representado no esquema foi previsto, mas não montado no protótipo avaliado.
+O contato comum do relé recebe 12~V de uma fonte chaveada, e o contato normalmente aberto alimenta a fechadura Papaiz AA-ERL200P. Um diodo 1N4007 em antiparalelo com a fechadura limita a sobretensão produzida pela carga indutiva no desligamento. A ESP32-CAM e o módulo de relé são alimentados em 5~V por um carregador de celular adaptado, com um capacitor eletrolítico de 470~$\mu$F junto à entrada da placa para amortecer as quedas de tensão provocadas pela câmera. Dois ramos de sinalização completam o circuito. O primeiro deriva da própria linha do GPIO15 e liga um LED verde à terra por meio de um resistor limitador R5, de modo que o LED acende exatamente durante o pulso de abertura e não exige pino nem código adicionais. O segundo liga o GPIO12 a um LED vermelho por meio de um resistor limitador R4 e indica a rejeição. Ambos produzem luz contínua, e não intermitente. O botão de destravamento manual representado no esquema foi previsto como alternativa em paralelo com o contato do relé, mas não integra a montagem avaliada.
+
+Três observações de montagem condicionaram a escolha dos pinos. O GPIO14 da placa usada foi danificado durante os ensaios e deixou de ser utilizado. O GPIO12 é um pino de configuração de inicialização e precisa estar em nível baixo no boot, condição garantida pelo LED ligado à terra por meio de resistor. O GPIO15, também usado na inicialização, permanece em nível baixo por causa de R1, R2 e do ramo do LED verde; a única consequência observada foi a supressão das mensagens do carregador de inicialização no monitor serial.
 
 \begin{figure}[p]
     \centering
-    \includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{circuito_eletrico_flike.png}
-    \caption{Esquema elétrico do estágio de acionamento empregado no FLIKE}
+    \includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{circuito_eletrico_flike_v2.png}
+    \caption{Esquema elétrico do estágio de acionamento e dos LEDs de sinalização do FLIKE}
     \label{fig:circuito-eletrico-flike}
     \fonte{Elaborado pelos autores.}
 \end{figure}
 \clearpage
 
-O protótipo é uma montagem de bancada em protoboard, sem placa dedicada, gabinete, bateria ou certificação elétrica. O relé oferece separação funcional entre comando e carga, mas o projeto não avaliou isolação, imunidade eletromagnética, aquecimento, durabilidade ou adequação a uma instalação permanente. A Figura~\ref{fig:prototipo-flike} identifica os componentes principais da montagem.
+Esta descrição substitui a da versão anterior desta monografia, que mencionava um módulo de relé de 12~V e dois resistores de 1~k$\Omega$. A Figura~\ref{fig:prototipo-flike} registra a montagem de bancada de agosto de 2026, anterior à inclusão dos LEDs de sinalização; a identificação dos componentes na fotografia permanece válida, mas os valores e as ligações devem ser lidos pelo esquema.
+
+O protótipo é uma montagem de bancada em protoboard, sem placa dedicada, gabinete, bateria ou certificação elétrica. O relé oferece separação funcional entre comando e carga, mas o projeto não avaliou isolação, imunidade eletromagnética, aquecimento, durabilidade ou adequação a uma instalação permanente.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{prototipo_flike_anotado.png}
-    \caption{Protótipo experimental do circuito de acionamento}
+    \caption{Montagem de bancada do protótipo em agosto de 2026}
     \label{fig:prototipo-flike}
     \fonte{Acervo dos autores.}
 \end{figure}
 
-\subsection{Demonstração física} \label{subsec:demonstracao-fisica}
+\subsection{Demonstrações físicas} \label{subsec:demonstracao-fisica}
 
-A equipe realizou uma demonstração física ponta a ponta do FLIKE em 31 de agosto de 2026. Uma chave digital foi apresentada à câmera; o dispositivo reconheceu o QR Code, recuperou os 48 bytes, extraiu os campos e verificou comprimento, tranca destinatária, instante de emissão, expiração e tag AES-CMAC. Diante do caso válido, o microcontrolador emitiu o nível \texttt{HIGH}; o transistor comandou o relé; e a fechadura elétrica foi acionada.
+A equipe realizou uma primeira demonstração física ponta a ponta em 31 de agosto de 2026. Uma chave digital foi apresentada à câmera; o dispositivo reconheceu o QR Code, recuperou os 48 bytes, extraiu os campos e verificou comprimento, tranca destinatária, instante de emissão, expiração e tag AES-CMAC. Diante do caso válido, o microcontrolador emitiu o nível alto; o transistor comandou o relé; e a fechadura elétrica foi acionada. O registro disponível desse ensaio é o relato concordante da equipe, apoiado pelo esquema e pela fotografia da montagem. Não foram preservados vídeo, log serial nem o código-fonte exato gravado naquela data.
 
-O ensaio estabeleceu a continuidade funcional entre canal óptico, decisão embarcada e carga elétrica. Seu registro disponível é o relato concordante da equipe, apoiado pelo código preservado dos subsistemas, pelo esquema e pela fotografia da montagem. Não foram preservados vídeo, log serial ou imagem binária do firmware do ensaio. Consequentemente, o resultado sustenta que a integração ocorreu, mas não permite calcular taxa de sucesso, tempo médio de leitura, tolerância a ângulo ou iluminação, consumo, repetibilidade estatística ou confiabilidade de longo prazo.
+Em dezembro de 2026, a integração foi repetida com o firmware \texttt{1a475c8}, provisionado com a tranca cadastrada no banco de demonstração. Uma chave digital emitida pela aplicação web para essa tranca foi apresentada à câmera, aceita e convertida em acionamento do relé. Chaves autênticas emitidas com outro segredo foram recusadas com o motivo de tag divergente, e a rejeição acendeu o LED vermelho. A saída do monitor serial foi acompanhada pela equipe durante o ensaio, mas não foi arquivada como arquivo de log. Essa segunda demonstração não recupera o registro de agosto: ela é um ensaio novo, com versão identificada, e deve ser lida em conjunto com os testes de bancada da Subseção~\ref{subsec:estrategia}, que cobrem os casos inválidos de forma sistemática.
 
-O evento observado foi o acionamento da fechadura. Como não há sensor de estado da porta, de passagem ou de ocupação, o sistema não distingue automaticamente destravamento, abertura física, entrada, saída e permanência no ambiente.
+Nenhuma das demonstrações permite calcular taxa de sucesso, tempo médio de leitura, tolerância a ângulo ou iluminação, consumo, repetibilidade estatística ou confiabilidade de longo prazo. O evento observado foi o acionamento da fechadura. Como não há sensor de estado da porta, de passagem ou de ocupação, o sistema não distingue automaticamente destravamento, abertura física, entrada, saída e permanência no ambiente.
 
 \section{Operação local, segurança e auditoria}
 
@@ -260,11 +272,42 @@ A cópia do símbolo é outro efeito relevante. Como o dispositivo não consulta
 
 O modelo considera um adversário capaz de observar, copiar e alterar o QR Code e de chamar interfaces web expostas, mas pressupõe que não conheça o segredo da tranca. Sob essa condição, alterações dos quatro campos são detectadas pelo AES-CMAC. A proteção do material criptográfico durante geração, armazenamento, distribuição e substituição é condição necessária para manter essa propriedade \cite{barker2020keymanagement}.
 
-No protótipo, o fornecedor grava o identificador e o segredo ao programar o dispositivo. Não há interface de provisionamento, rotação, revogação de chave criptográfica nem elemento seguro. A extração do segredo do servidor ou da placa permite fabricar chaves digitais aceitas para aquela tranca. Um mesmo segredo compartilhado por várias trancas simplifica salas com mais de um atuador, mas amplia o impacto de um comprometimento.
+No protótipo, o mantenedor grava o identificador e o segredo ao programar o dispositivo, com o auxílio do script de provisionamento descrito na Subseção~\ref{subsec:firmware}. Não há interface de provisionamento, rotação, revogação de chave criptográfica nem elemento seguro; o segredo fica na memória flash da placa sem criptografia. A extração do segredo do servidor ou da placa permite fabricar chaves digitais aceitas para aquela tranca. Um mesmo segredo compartilhado por várias trancas simplifica salas com mais de um atuador, mas amplia o impacto de um comprometimento.
 
 As rotas de consulta e gerenciamento de trancas e chaves digitais exigem autenticação e autorização. O segredo criptográfico associado à tranca não é incluído nas respostas da API e permanece restrito ao backend e ao dispositivo embarcado. Dessa forma, os clientes da API não recebem o material criptográfico necessário para produzir tags AES-CMAC válidas.
 
 O AES-CMAC fornece autenticação simétrica e integridade, não irretratabilidade. Backend e dispositivo compartilham o mesmo segredo e ambos podem produzir tags indistinguíveis. A atribuição de uma solicitação a uma conta e de uma apresentação a uma chave digital depende conjuntamente de autenticação web, proteção do dispositivo e confiabilidade dos registros; mesmo assim, não comprova que a pessoa física titular executou a ação.
+
+\subsection{Referência temporal} \label{subsec:referencia-temporal}
+
+A condição $\texttt{issued\_at} \leq \texttt{agora} < \texttt{expires\_at}$ só tem significado se o dispositivo conhecer o instante atual. A ESP32-CAM não possui relógio de tempo real com bateria, e o firmware não ativa Wi-Fi nem consulta servidores de tempo. Na versão \texttt{1a475c8}, a hora é estabelecida manualmente pelo comando serial \texttt{T} seguido do número de segundos desde a época POSIX em UTC. A partir desse ajuste, o temporizador interno da placa mantém a contagem enquanto ela permanecer energizada; a tolerância configurada para a comparação é de zero segundo, e a deriva desse temporizador não foi medida.
+
+A referência se perde em qualquer reinicialização ou falta de energia. Enquanto o relógio não é ajustado, o firmware informa no monitor serial que a janela de validade não será verificada e continua exigindo comprimento, tag e tranca destinatária, mas aceita chaves autênticas fora de sua janela. Essa política privilegia a disponibilidade do acesso depois de uma queda de energia; em contrapartida, uma chave expirada para aquela tranca volta a ser aceita até que alguém ajuste o relógio. O teste de bancada do Apêndice~\ref{ap:reproducao} registra esse comportamento como caso esperado, para que ele não seja confundido com uma falha da validação temporal.
+
+Portanto, a validação temporal local está implementada e verificada no código, mas depende de uma premissa operacional ainda não resolvida no dispositivo: a existência de uma hora confiável depois de cada inicialização. Uma implantação teria de escolher entre alternativas como relógio com bateria, sincronização autenticada ou recusa de todas as chaves enquanto a hora for desconhecida, cada uma com efeito próprio sobre custo, conectividade e disponibilidade.
+
+\subsection{Cenários de qualidade}
+
+O Quadro~\ref{qua:cenarios-qualidade} reúne os cenários de maior risco para a arquitetura. Para cada um, registra o comportamento atual do protótipo, a evidência que o sustenta e o risco que permanece. A análise segue a lógica de cenários de qualidade, sem aplicação integral de um método formal de avaliação arquitetural.
+
+\begin{quadro}[htbp]
+    \caption{Cenários prioritários, comportamento atual e risco residual}
+    \label{qua:cenarios-qualidade}
+    \footnotesize
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.19\textwidth}|>{\raggedright\arraybackslash}p{0.29\textwidth}|>{\raggedright\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}p{0.24\textwidth}|}
+        \hline
+        \textbf{Cenário} & \textbf{Comportamento atual} & \textbf{Evidência} & \textbf{Risco residual} \\ \hline
+        Reinicialização do dispositivo sem rede & Identificador e segredo persistem na flash; o relógio se perde e a janela deixa de ser verificada até novo ajuste. & Código e teste de bancada. & Aceitação de chave expirada para a tranca após queda de energia. \\ \hline
+        Duas aprovações simultâneas do mesmo pedido & Cada requisição verifica se o pedido está pendente, mas emissão e mudança de estado não formam uma transação. & Inspeção do backend. & Emissão de mais de uma chave digital para um pedido. \\ \hline
+        Falha entre emissão e aprovação & A chave digital pode ser gravada sem que o pedido passe a \texttt{approved}. & Inspeção do backend. & Chave válida associada a pedido ainda pendente. \\ \hline
+        Revogação depois da emissão & Não há canal até a tranca; a chave vale até \texttt{expires\_at}. & Arquitetura e código. & Acesso indevido durante o restante da janela. \\ \hline
+        QR alterado, expirado ou de outra tranca & Recusa por tag, janela ou destino, com LED de rejeição. & Teste de bancada; demonstração de dezembro para tag divergente. & Janela não verificada sem relógio ajustado. \\ \hline
+        Cópia do QR válido & Aceita como o original durante a janela. & Protocolo. & Compartilhamento não autorizado. \\ \hline
+        Leitura sob iluminação, ângulo ou distância variados & Não caracterizada. & Nenhuma medição. & Falhas de leitura não quantificadas. \\ \hline
+    \end{tabular}
+    \fonte{Elaborado pelos autores.}
+\end{quadro}
 
 \subsection{Eventos e limites da auditoria}
 
@@ -272,43 +315,45 @@ Para interpretar os registros, o FLIKE distingue seis eventos: emissão da chave
 
 Assim, o histórico administrativo comprova autorizações concedidas no domínio da aplicação. Ele não constitui histórico de acessos físicos. O campo \texttt{used} e a tabela \texttt{event\_log} previstos no esquema não mudam essa conclusão, pois o dispositivo não os atualiza durante a operação offline. Uma auditoria física exigiria armazenamento confiável no dispositivo, sincronização autenticada e sensores compatíveis com o evento que se pretende afirmar.
 
-\section{Verificação técnica e resultados}
+\section{Verificação técnica e resultados} \label{sec:verificacao}
 
-\subsection{Estratégia e ambiente}
+\subsection{Estratégia e ambiente} \label{subsec:estrategia}
 
-A verificação combinou três fontes. A inspeção estática examinou os commits finais indicados pela equipe para backend e frontend, o commit preservado do firmware, o esquema SQL, as dependências e os artefatos elétricos. Uma verificação executável independente reproduziu a serialização e o AES-CMAC com a biblioteca \texttt{cryptography}. Por fim, as demonstrações de software e hardware confirmadas pela equipe foram usadas como evidência de integração. Nenhuma dessas fontes foi apresentada como teste com usuários.
+A verificação combinou quatro fontes, identificadas pelas siglas usadas na matriz de requisitos. A inspeção (I) examinou os commits finais indicados pela equipe para backend e frontend, o firmware \texttt{1a475c8}, o esquema SQL, as dependências e os artefatos elétricos. Os testes executados (T) reproduziram o protocolo e a decisão local com entradas, comandos e resultados registrados no Apêndice~\ref{ap:reproducao}. As demonstrações (D) correspondem aos ensaios de software e hardware confirmados pela equipe, sem log independente arquivado. O código versionado (C) indica que uma lógica existe no repositório, sem provar sua execução. Nenhuma dessas fontes foi apresentada como teste com usuários.
 
-Para o vetor criptográfico, adotaram-se uma chave de 32 bytes com valores sucessivos de 0 a 31, usuário 17, tranca 23, emissão 1770000000 e expiração 1770086400. A serialização produziu os 32 bytes esperados, e o AES-CMAC produziu a tag \texttt{2e98 1020 9a16 6e7e 1a61 ece3 2565 7c45}. A alteração de um bit em cada um dos quatro campos, sem recomputar a tag, foi rejeitada nos quatro casos. O ensaio verifica a regra criptográfica e a compatibilidade do formato; ele não avalia resistência da chave nem o armazenamento do segredo.
+Para o vetor criptográfico publicado, adotaram-se uma chave de 32 bytes com valores sucessivos de 0 a 31, usuário 17, tranca 23, emissão 1770000000 e expiração 1770086400. A serialização produziu os 32 bytes esperados, e o AES-CMAC produziu a tag \texttt{2e98 1020 9a16 6e7e 1a61 ece3 2565 7c45}, tanto com a biblioteca \texttt{cryptography}, usada como referência do backend, quanto com a implementação do firmware compilada no computador. A alteração de um bit em cada um dos quatro campos, sem recomputar a tag, foi rejeitada nos quatro casos.
 
-Não foram executadas medições sistemáticas de leitura óptica, ensaios ambientais, testes elétricos instrumentados ou avaliação de usabilidade. Os fluxos de usuário e responsável e o acionamento físico são resultados de demonstração, sem amostra repetida que permita inferência estatística.
+A implementação do AES-CMAC do firmware foi compilada sem alterações em um computador, com a cifra AES em bloco fornecida pelo OpenSSL no lugar do Mbed TLS. Ela reproduziu as quatro tags dos exemplos AES-256 do NIST SP 800-38B, para mensagens de 0, 16, 40 e 64 bytes \cite{nist2005cmac}, e coincidiu com a CMAC do OpenSSL em todos os comprimentos de 0 a 64 bytes. Em seguida, o módulo de decisão do firmware foi exercitado com dois conjuntos de casos. O primeiro usa chaves geradas pelo mesmo algoritmo do backend e cobre chave válida, outra tranca, chave expirada, chave futura, byte adulterado e dois comprimentos inválidos; os sete casos produziram a decisão esperada. O segundo, com dezenove casos, acrescenta reapresentação, as fronteiras exatas de emissão e expiração, alteração de cada campo e da tag, segredo incorreto, conteúdo truncado, excedente e vazio, além do comportamento sem relógio ajustado; todos produziram a decisão esperada.
+
+Esses testes verificam o código que é gravado na placa, mas fora dela: não exercitam câmera, temporizador real, alimentação nem relé. Também não foram executadas medições sistemáticas de leitura óptica, ensaios ambientais, testes elétricos instrumentados ou avaliação de usabilidade. Os fluxos de usuário e responsável e o acionamento físico são resultados de demonstração, sem amostra repetida que permita inferência estatística.
 
 \subsection{Resultados por subsistema}
 
-Na aplicação conectada, a demonstração percorreu cadastro e autenticação, solicitação de acesso, cadastro administrativo de edifícios e trancas, aprovação ou rejeição e disponibilização da chave digital no painel do solicitante. O fluxo confirmou os contratos correspondentes no frontend e no backend. Permanecem duas lacunas: a interface seleciona implicitamente a primeira tranca de uma sala, e a ligação entre pedido e chave digital não é persistida por chave estrangeira.
+Na aplicação conectada, a demonstração percorreu cadastro e autenticação, solicitação de acesso, cadastro administrativo de edifícios e trancas, aprovação ou rejeição e disponibilização da chave digital no painel do solicitante. O fluxo confirmou os contratos correspondentes no frontend e no backend. Permanecem duas lacunas: a interface seleciona implicitamente a primeira tranca de uma sala, e a ligação entre pedido e chave digital não é persistida por chave estrangeira nem protegida por transação.
 
-Na chave digital, a implementação e o vetor executado confirmaram a ordem dos campos, o tamanho, a ordem de bytes e a detecção de alterações pelo AES-CMAC. Os testes de QR Code realizados durante o desenvolvimento confirmaram o transporte dos bytes e levaram à fixação da versão 3-L. Não foi preservada uma série de tempos de leitura; portanto, não se apresenta valor de desempenho.
+Na chave digital, a implementação, o vetor publicado e os testes de bancada confirmaram a ordem dos campos, o tamanho, a ordem de bytes, a compatibilidade entre backend e firmware e a detecção de alterações pelo AES-CMAC. Os testes de QR Code realizados durante o desenvolvimento confirmaram o transporte dos bytes e levaram à fixação da versão 3-L. Como todo identificador pequeno gera bytes nulos no início do campo de 64 bits, cada leitura aceita no dispositivo também confirmou a recuperação de bytes \texttt{0x00} sem truncamento. Não foi preservada uma série de tempos de leitura; portanto, não se apresenta valor de desempenho.
 
-No dispositivo físico, a demonstração final confirmou leitura, decisão local e acionamento sem consulta ao servidor. A montagem elétrica respondeu ao sinal \texttt{HIGH} e destravou a fechadura. O resultado atende ao objetivo de prototipação ponta a ponta, com as limitações de registro e repetibilidade já expostas.
+No dispositivo físico, as demonstrações confirmaram leitura, decisão local e acionamento sem consulta ao servidor, e a de dezembro confirmou também a rejeição por tag divergente com sinalização pelo LED. As fronteiras temporais foram verificadas no teste de bancada; no dispositivo, dependem do ajuste manual do relógio descrito na Subseção~\ref{subsec:referencia-temporal}.
 
 \subsection{Matriz de atendimento dos requisitos}
 
-Os estados dos Quadros~\ref{qua:resultados-rf-web} a~\ref{qua:resultados-ra} usam quatro categorias. \textit{Atendido} indica evidência suficiente para o critério no nível do protótipo; \textit{parcial} indica que parte do comportamento existe, mas uma condição falhou ou não foi coberta; \textit{não atendido} indica conflito direto com a implementação; e \textit{não avaliado} indica ausência de evidência para decidir.
+Os estados dos Quadros~\ref{qua:resultados-rf-web} a~\ref{qua:resultados-ra} usam quatro categorias. \textit{Atendido} indica que as evidências cobrem o critério completo do Capítulo~\ref{cap:especificacao} no nível do protótipo; \textit{parcial} indica que parte do comportamento existe, mas uma condição do critério falhou ou não foi coberta; \textit{não atendido} indica conflito direto com a implementação; e \textit{não avaliado} indica ausência de evidência para decidir. A coluna de evidência usa as siglas da Subseção~\ref{subsec:estrategia}: C, código versionado; I, inspeção; T, teste executado; D, demonstração relatada pela equipe. Em relação à versão anterior desta monografia, RF-12, RF-13, RNF-02 e RA-04 foram reclassificados como parciais depois do confronto entre seus critérios completos e as evidências disponíveis.
 
 \begin{quadro}[htbp]
     \caption{Resultados de RF-01 a RF-08}
     \label{qua:resultados-rf-web}
     \small
-    \begin{tabular}{|p{0.10\textwidth}|p{0.15\textwidth}|p{0.61\textwidth}|}
+    \begin{tabular}{|p{0.09\textwidth}|p{0.13\textwidth}|p{0.09\textwidth}|p{0.56\textwidth}|}
         \hline
-        \textbf{ID} & \textbf{Estado} & \textbf{Evidência e ressalva principal} \\ \hline
-        RF-01 & Atendido & Cadastro, autenticação, JWT e rejeição de dados de autenticação incorretos. \\ \hline
-        RF-02 & Atendido & Propriedade contextual e atuação como solicitante e responsável. \\ \hline
-        RF-03 & Parcial & Hierarquia existe; autorização e exclusões não foram cobertas em todas as operações. \\ \hline
-        RF-04 & Não atendido & Interface escolhe a primeira tranca da sala sem seleção explícita. \\ \hline
-        RF-05 & Atendido & Criação e acompanhamento nos três estados. \\ \hline
-        RF-06 & Atendido & Decisão pelo proprietário e transição de estado. \\ \hline
-        RF-07 & Parcial & Aprovação emite; banco não garante vínculo único nem atomicidade. \\ \hline
-        RF-08 & Atendido & O titular autenticado consulta a própria chave digital e apresenta o QR Code correspondente. \\ \hline
+        \textbf{ID} & \textbf{Estado} & \textbf{Evid.} & \textbf{Resultado observado e ressalva principal} \\ \hline
+        RF-01 & Atendido & C, I, D & Cadastro, autenticação, JWT e rejeição de dados de autenticação incorretos. \\ \hline
+        RF-02 & Atendido & C, I, D & Propriedade contextual e atuação como solicitante e responsável. \\ \hline
+        RF-03 & Parcial & C, I, D & Hierarquia existe; autorização e exclusões não foram verificadas em todas as operações. \\ \hline
+        RF-04 & Não atendido & I, D & Interface associa a primeira tranca da sala sem seleção explícita. \\ \hline
+        RF-05 & Atendido & C, I, D & Criação e acompanhamento nos três estados. \\ \hline
+        RF-06 & Atendido & C, I, D & Decisão pelo proprietário e transição de estado. \\ \hline
+        RF-07 & Parcial & C, I, D & Aprovação emite; banco não garante vínculo único nem atomicidade. \\ \hline
+        RF-08 & Atendido & C, I, D & O titular autenticado consulta a própria chave digital e apresenta o QR Code correspondente. \\ \hline
     \end{tabular}
     \fonte{Elaborado pelos autores.}
 \end{quadro}
@@ -317,15 +362,15 @@ Os estados dos Quadros~\ref{qua:resultados-rf-web} a~\ref{qua:resultados-ra} usa
     \caption{Resultados de RF-09 a RF-14}
     \label{qua:resultados-rf-chave-digital}
     \small
-    \begin{tabular}{|p{0.10\textwidth}|p{0.15\textwidth}|p{0.61\textwidth}|}
+    \begin{tabular}{|p{0.09\textwidth}|p{0.13\textwidth}|p{0.09\textwidth}|p{0.56\textwidth}|}
         \hline
-        \textbf{ID} & \textbf{Estado} & \textbf{Evidência e ressalva principal} \\ \hline
-        RF-09 & Atendido & Quatro valores da autorização são serializados e autenticados. \\ \hline
-        RF-10 & Atendido & Vetor executado e alterações individuais rejeitadas. \\ \hline
-        RF-11 & Atendido & Transporte e recuperação dos 48 bytes demonstrados. \\ \hline
-        RF-12 & Atendido & Estrutura, tag, destino e intervalo conferidos antes do acionamento. \\ \hline
-        RF-13 & Atendido & Reapresentação aceita na janela e rejeitada fora dela. \\ \hline
-        RF-14 & Atendido & Consultas administrativas exigem autenticação e autorização no contexto da instituição. \\ \hline
+        \textbf{ID} & \textbf{Estado} & \textbf{Evid.} & \textbf{Resultado observado e ressalva principal} \\ \hline
+        RF-09 & Atendido & C, T & Quatro valores da autorização são serializados e autenticados. \\ \hline
+        RF-10 & Atendido & C, T & Vetor publicado, exemplos do NIST e alterações individuais rejeitadas. \\ \hline
+        RF-11 & Atendido & C, T, D & Recuperação dos 48 bytes com bytes nulos no dispositivo; comprimentos 47, 49 e 0 recusados no teste. \\ \hline
+        RF-12 & Parcial & C, T, D & Todos os casos inválidos recusados no teste de bancada; no dispositivo, a janela só é verificada após ajuste manual do relógio. \\ \hline
+        RF-13 & Parcial & C, T & Reapresentação e fronteiras corretas no teste de bancada; mesma dependência do relógio no dispositivo. \\ \hline
+        RF-14 & Atendido & C, I, D & Consultas administrativas exigem autenticação e autorização no contexto da instituição. \\ \hline
     \end{tabular}
     \fonte{Elaborado pelos autores.}
 \end{quadro}
@@ -334,14 +379,14 @@ Os estados dos Quadros~\ref{qua:resultados-rf-web} a~\ref{qua:resultados-ra} usa
     \caption{Resultados dos requisitos não funcionais}
     \label{qua:resultados-rnf}
     \small
-    \begin{tabular}{|p{0.10\textwidth}|p{0.15\textwidth}|p{0.61\textwidth}|}
+    \begin{tabular}{|p{0.09\textwidth}|p{0.13\textwidth}|p{0.09\textwidth}|p{0.56\textwidth}|}
         \hline
-        \textbf{ID} & \textbf{Estado} & \textbf{Evidência e ressalva principal} \\ \hline
-        RNF-01 & Atendido & Leitura, decisão e acionamento sem consulta à API. \\ \hline
-        RNF-02 & Atendido & Operações administrativas exigem autenticação e verificam a propriedade da instituição. \\ \hline
-        RNF-03 & Atendido & O segredo da tranca permanece restrito ao backend e ao dispositivo embarcado. \\ \hline
-        RNF-04 & Não avaliado & Roteiro completo não foi executado em viewports definidos. \\ \hline
-        RNF-05 & Atendido & QR Code 3-L e leitura pela ESP32-CAM. \\ \hline
+        \textbf{ID} & \textbf{Estado} & \textbf{Evid.} & \textbf{Resultado observado e ressalva principal} \\ \hline
+        RNF-01 & Atendido & C, D & Leitura, decisão e acionamento sem consulta à API; o firmware não ativa a rede. \\ \hline
+        RNF-02 & Parcial & C, I & Verificação de propriedade presente nas rotas inspecionadas; a matriz completa de chamadas como proprietário, não proprietário e anônimo não foi executada, como em RF-03. \\ \hline
+        RNF-03 & Atendido & C, I & O segredo não aparece nas respostas da API; no firmware, fica fora do código versionado e não é impresso. \\ \hline
+        RNF-04 & Não avaliado & Nenhuma & Roteiro completo não foi executado em viewports definidos. \\ \hline
+        RNF-05 & Atendido & C, D & QR Code 3-L e leitura pela ESP32-CAM. \\ \hline
     \end{tabular}
     \fonte{Elaborado pelos autores.}
 \end{quadro}
@@ -350,26 +395,28 @@ Os estados dos Quadros~\ref{qua:resultados-rf-web} a~\ref{qua:resultados-ra} usa
     \caption{Resultados dos requisitos de acessibilidade}
     \label{qua:resultados-ra}
     \small
-    \begin{tabular}{|p{0.10\textwidth}|p{0.15\textwidth}|p{0.61\textwidth}|}
+    \begin{tabular}{|p{0.09\textwidth}|p{0.13\textwidth}|p{0.09\textwidth}|p{0.56\textwidth}|}
         \hline
-        \textbf{ID} & \textbf{Estado} & \textbf{Evidência e ressalva principal} \\ \hline
-        RA-01 & Atendido & Apresentação e destravamento sem funcionário. \\ \hline
-        RA-02 & Parcial & Há mensagens textuais; inspeção de todos os estados não foi executada. \\ \hline
-        RA-03 & Parcial & Sequência é explícita, exceto escolha entre múltiplas trancas. \\ \hline
-        RA-04 & Atendido & Sem alarme, música ou luz intermitente como feedback. \\ \hline
+        \textbf{ID} & \textbf{Estado} & \textbf{Evid.} & \textbf{Resultado observado e ressalva principal} \\ \hline
+        RA-01 & Atendido & D & Apresentação e destravamento sem funcionário. \\ \hline
+        RA-02 & Parcial & C, D & Há mensagens textuais; inspeção de todos os estados não foi executada. \\ \hline
+        RA-03 & Parcial & C, D & Sequência é explícita, exceto escolha entre múltiplas trancas. \\ \hline
+        RA-04 & Parcial & C, I & Sem alarme nem música; os LEDs de aceitação e rejeição são contínuos; a tarefa de depuração do GPIO2 ainda pisca e deve ser desabilitada na gravação final. \\ \hline
     \end{tabular}
     \fonte{Elaborado pelos autores.}
 \end{quadro}
 \clearpage
 
-Dos 23 requisitos avaliados, 17 foram classificados como atendidos, quatro como parciais, um como não atendido e um como não avaliado. A contagem não constitui uma nota global, pois os requisitos possuem impactos distintos sobre o sistema. O resultado central é a viabilidade funcional da cadeia ponta a ponta, acompanhada por lacunas que impedem tratar o protótipo como produto pronto para implantação.
+Dos 23 requisitos avaliados, 13 foram classificados como atendidos, oito como parciais, um como não atendido e um como não avaliado. A contagem não constitui uma nota global, pois os requisitos possuem impactos distintos sobre o sistema. O resultado central é a viabilidade funcional da cadeia ponta a ponta, acompanhada por lacunas que impedem tratar o protótipo como produto pronto para implantação.
 
 \section{Limitações da implementação}
 
 A primeira limitação é metodológica. Os requisitos de acessibilidade foram definidos pela equipe e fundamentados por literatura, porém não foram validados com pessoas autistas ou outros usuários da sala. O projeto pode reduzir uma interação presencial obrigatória no fluxo concebido, mas não demonstrou redução de constrangimento, ansiedade, estímulos sensoriais ou esforço cognitivo.
 
-A segunda é de segurança operacional. A decisão offline não recebe revogação imediata, depende do relógio local e aceita cópias da chave digital durante a validade. O segredo é provisionado manualmente, sem rotação nem hardware seguro. Essas condições devem ser consideradas antes de qualquer piloto com controle de acesso real.
+A segunda é de segurança operacional. A decisão offline não recebe revogação imediata, aceita cópias da chave digital durante a validade e depende de um relógio que precisa ser ajustado manualmente depois de cada inicialização; sem esse ajuste, a janela temporal não é verificada. O segredo é provisionado manualmente, sem rotação nem hardware seguro. Essas condições devem ser consideradas antes de qualquer piloto com controle de acesso real.
 
 A terceira é de rastreabilidade física. O sistema não possui sensor de porta, identificação da pessoa que apresenta o QR Code, registro embarcado persistente ou sincronização de eventos. Por isso, emissão, leitura, autorização, acionamento, abertura e passagem não podem ser confundidos. Os registros centrais descrevem permissões concedidas, não ocupação do ambiente.
+
+A quarta é de evidência. O registro do ensaio de agosto se limita ao relato da equipe, e o ensaio de dezembro, embora associado a uma versão identificada do firmware, não teve sua saída serial arquivada. Os testes de bancada tornam reproduzível a decisão do firmware, mas não substituem ensaios instrumentados do dispositivo físico.
 
 Apesar dessas limitações, o desenvolvimento materializou o percurso completo proposto: uma decisão administrativa no sistema web originou uma chave digital compacta, o dispositivo verificou essa autorização localmente e o circuito acionou a fechadura. O capítulo seguinte confronta esse resultado com a pergunta e os objetivos do trabalho.

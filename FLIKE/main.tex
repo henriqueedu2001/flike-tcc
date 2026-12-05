@@ -117,7 +117,7 @@
 % ---
 % Informações de dados para CAPA e FOLHA DE ROSTO
 % ---
-\titulo{Desenvolvimento e implementação de um sistema de controle de acesso a espaços públicos acessível a neurodivergentes}
+\titulo{Desenvolvimento e implementação de um protótipo de controle de acesso a espaços públicos motivado pela acessibilidade de pessoas autistas}
 \autor{Hélcio Prado de Lima, Henrique Eduardo dos Santos de Souza, Mateus Kosicov Perugini}
 \local{São Paulo, SP}
 \data{2026}
@@ -390,7 +390,7 @@
 % resumo em português
 \setlength{\absparsep}{18pt} % ajusta o espaçamento dos parágrafos do resumo
 \begin{resumo}
-Este trabalho apresenta o FLIKE, um protótipo integrado de controle de acesso físico concebido a partir de dificuldades relatadas no acesso à sala de apoio à amamentação e regulação sensorial da Faculdade de Direito da Universidade de São Paulo. O sistema combina uma aplicação web para solicitações e decisões administrativas, uma API e um banco relacional, chaves digitais temporárias em QR Code e um dispositivo baseado em ESP32-CAM conectado a uma fechadura elétrica. Cada solicitação aprovada produz uma chave digital destinada a uma tranca e válida em um intervalo. O payload binário contém identificadores de usuário e tranca e os instantes de emissão e expiração; seus 32 bytes de dados recebem uma tag AES-CMAC de 16 bytes. O frontend codifica o resultado em QR Code versão 3-L. No ponto de acesso, o dispositivo recupera o payload, verifica comprimento, autenticador, destino e intervalo temporal e, diante de uma decisão positiva, comanda um transistor e um relé que acionam a fechadura. Uma demonstração física ponta a ponta confirmou leitura, validação local e atuação sem consulta ao servidor no momento da apresentação. A análise dos 23 requisitos classificou 17 como atendidos, quatro como parciais, um como não atendido e um como não avaliado. Entre as limitações estão a impossibilidade de revogação imediata durante a operação local, a ausência de sensores de passagem, o firmware final não preservado e a inexistência de avaliação com usuários. Portanto, o resultado demonstra a viabilidade técnica do protótipo, mas não comprova benefício de acessibilidade nem prontidão para implantação.
+Este trabalho apresenta o FLIKE, um protótipo integrado de controle de acesso físico concebido a partir de dificuldades relatadas no acesso à sala de apoio à amamentação e regulação sensorial da Faculdade de Direito da Universidade de São Paulo. O sistema combina uma aplicação web para solicitações e decisões administrativas, uma API e um banco relacional, chaves digitais temporárias em QR Code e um dispositivo baseado em ESP32-CAM conectado a uma fechadura elétrica. Cada solicitação aprovada produz uma chave digital destinada a uma tranca e válida em um intervalo. O payload binário contém identificadores de usuário e tranca e os instantes de emissão e expiração; seus 32 bytes de dados recebem uma tag AES-CMAC de 16 bytes. O frontend codifica o resultado em QR Code versão 3-L. No ponto de acesso, o dispositivo recupera o payload, verifica comprimento, autenticador, destino e intervalo temporal e, diante de uma decisão positiva, comanda um transistor e um relé que acionam a fechadura. Duas demonstrações físicas confirmaram leitura, validação local e atuação sem consulta ao servidor, e a segunda também confirmou a rejeição sinalizada por um LED. O firmware atual foi versionado, sua implementação do AES-CMAC reproduziu os exemplos AES-256 do NIST SP 800-38B, e sua lógica de decisão foi exercitada em testes de bancada com casos válidos, inválidos e de fronteira temporal. A análise dos 23 requisitos classificou 13 como atendidos, oito como parciais, um como não atendido e um como não avaliado. Entre as limitações estão a impossibilidade de revogação imediata durante a operação local, a dependência de um relógio ajustado manualmente, que se perde a cada reinicialização, a ausência de sensores de passagem e a inexistência de avaliação com usuários. Portanto, o resultado demonstra a viabilidade técnica do protótipo, mas não comprova benefício de acessibilidade nem prontidão para implantação.
 
 \textbf{Palavras-chave}: controle de acesso; QR Code; AES-CMAC; ESP32-CAM; fechadura elétrica; acessibilidade.
 \end{resumo}
@@ -398,7 +398,7 @@ Este trabalho apresenta o FLIKE, um protótipo integrado de controle de acesso f
 % resumo em inglês
 \begin{resumo}[Abstract]
  \begin{otherlanguage*}{english}
-This work presents FLIKE, an integrated physical access control prototype motivated by reported difficulties in accessing the breastfeeding support and sensory regulation room at the University of São Paulo Law School. The system combines a web application for requests and administrative decisions, an API and a relational database, temporary digital keys encoded as QR Codes, and an ESP32-CAM-based device connected to an electric lock. Each approved request produces a digital key addressed to one lock and valid within a time interval. Its binary payload contains user and lock identifiers and issue and expiration timestamps; the 32 data bytes receive a 16-byte AES-CMAC tag. The frontend encodes the result as a version 3-L QR Code. At the access point, the device recovers the payload, verifies its length, authenticator, destination, and validity interval, and, after a positive decision, drives a transistor and relay circuit that actuates the lock. An end-to-end physical demonstration confirmed reading, local validation, and actuation without consulting the server when the digital key was presented. Of 23 requirements, 17 were classified as satisfied, four as partially satisfied, one as not satisfied, and one as not evaluated. Limitations include lack of immediate revocation during local operation, absence of passage sensors, failure to preserve the final firmware, and no user evaluation. The result demonstrates the prototype's technical feasibility, but it does not establish accessibility benefits or readiness for deployment.
+This work presents FLIKE, an integrated physical access control prototype motivated by reported difficulties in accessing the breastfeeding support and sensory regulation room at the University of São Paulo Law School. The system combines a web application for requests and administrative decisions, an API and a relational database, temporary digital keys encoded as QR Codes, and an ESP32-CAM-based device connected to an electric lock. Each approved request produces a digital key addressed to one lock and valid within a time interval. Its binary payload contains user and lock identifiers and issue and expiration timestamps; the 32 data bytes receive a 16-byte AES-CMAC tag. The frontend encodes the result as a version 3-L QR Code. At the access point, the device recovers the payload, verifies its length, authenticator, destination, and validity interval, and, after a positive decision, drives a transistor and relay circuit that actuates the lock. Two physical demonstrations confirmed reading, local validation, and actuation without consulting the server, and the second one also confirmed rejection signaled by an LED. The current firmware was placed under version control, its AES-CMAC implementation reproduced the AES-256 examples of NIST SP 800-38B, and its decision logic was exercised in bench tests covering valid, invalid, and time-boundary cases. Of 23 requirements, 13 were classified as satisfied, eight as partially satisfied, one as not satisfied, and one as not evaluated. Limitations include lack of immediate revocation during local operation, dependence on a manually set clock that is lost at every restart, absence of passage sensors, and no user evaluation. The result demonstrates the prototype's technical feasibility, but it does not establish accessibility benefits or readiness for deployment.
    \vspace{\onelineskip}
  
    \noindent 
@@ -452,9 +452,12 @@ This work presents FLIKE, an integrated physical access control prototype motiva
   \item[HTTP] Hypertext Transfer Protocol
   \item[JSON] JavaScript Object Notation
   \item[JWT] JSON Web Token
+  \item[LED] Light-Emitting Diode
   \item[MAC] Message Authentication Code
+  \item[NIST] National Institute of Standards and Technology
   \item[QR] Quick Response
   \item[SQL] Structured Query Language
+  \item[UTC] Coordinated Universal Time
   \item[USP] Universidade de São Paulo
 \end{siglas}
 % ---
@@ -542,6 +545,10 @@ This work presents FLIKE, an integrated physical access control prototype motiva
 % ---
 % Inicia os apêndices
 % ---
+\begin{apendicesenv}
+\partapendices
+\input{capitulos/ApA-Reproducao}
+\end{apendicesenv}
 % \begin{apendicesenv}
 
 % % Imprime uma página indicando o início dos apêndices

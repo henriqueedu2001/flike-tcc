@@ -1,0 +1,91 @@
+\chapter{Procedimento de reprodução e registro dos testes} \label{ap:reproducao}
+
+Este apêndice identifica as versões usadas na descrição do Capítulo~\ref{cap:desenvolvimento} e registra os procedimentos e resultados dos testes executados. Nenhum segredo operacional é reproduzido: os valores de teste citados são públicos e não autenticam chaves das trancas cadastradas.
+
+\section{Versões de referência}
+
+\begin{quadro}[htbp]
+    \caption{Versões dos componentes descritos na monografia}
+    \label{qua:versoes}
+    \small
+    \begin{tabular}{|p{0.27\textwidth}|p{0.63\textwidth}|}
+        \hline
+        \textbf{Componente} & \textbf{Versão ou configuração} \\ \hline
+        Firmware & Repositório \texttt{flike-firmware}, commit \texttt{1a475c8} (5 dez. 2026). \\ \hline
+        Ambiente do firmware & PlatformIO, plataforma \texttt{espressif32} 6.9.0, placa \texttt{esp32cam}, biblioteca ESP32QRCodeReader 1.1.0, PSRAM habilitada. \\ \hline
+        Backend & Repositório \texttt{flike-backend-api}, ramo \texttt{codex/demo-ready}; FastAPI 0.133.1, Uvicorn 0.41.0, conector MySQL 9.7.0. \\ \hline
+        Frontend & Repositório \texttt{flike-frontend-webpage}, ramo \texttt{codex/demo-ready}; Next.js 16 e React 19. \\ \hline
+        Banco & MySQL 8.4.8, base de demonstração populada pelo script de carga do backend. \\ \hline
+        Testes de bancada & g++ com C++17, OpenSSL e biblioteca Python \texttt{cryptography}, na pasta \texttt{tools/host\_test} do firmware. \\ \hline
+    \end{tabular}
+    \fonte{Elaborado pelos autores.}
+\end{quadro}
+
+\section{Configuração e gravação do dispositivo}
+
+O procedimento parte de um backend com banco populado e de uma tranca cadastrada. Primeiro, o script de provisionamento lê o identificador e o segredo da tranca escolhida e gera o arquivo local de configuração, excluído do controle de versão:
+
+\begin{verbatim}
+python tools/provision/provision.py --lock-id <ID_DA_TRANCA>
+pio run -t upload
+pio device monitor
+\end{verbatim}
+
+No monitor serial, o comando \texttt{S} mostra a tranca configurada e informa se o relógio foi ajustado. O comando \texttt{T<segundos UTC>} ajusta o relógio; sem ele, a janela de validade não é verificada, conforme a Subseção~\ref{subsec:referencia-temporal}. Cada leitura imprime o payload em hexadecimal, os campos decodificados, marcados como não autenticados quando a tag falha, e a decisão, acompanhada do motivo em caso de rejeição.
+
+\section{Testes de bancada}
+
+Os testes compilam no computador os mesmos arquivos de decisão e de AES-CMAC gravados na placa. A conformidade da implementação do AES-CMAC com o NIST SP 800-38B é verificada por:
+
+\begin{verbatim}
+cd tools/host_test
+g++ -std=c++17 -Istub -o nist test_cmac_nist.cpp \
+    ../../src/aes_cmac.cpp -lcrypto
+./nist
+\end{verbatim}
+
+O resultado registrado foi a coincidência das quatro tags dos exemplos AES-256 da norma e nenhuma divergência em relação ao OpenSSL para mensagens de 0 a 64 bytes. O teste de decisão com chaves geradas pelo algoritmo do backend é executado por:
+
+\begin{verbatim}
+python3 gerar_vetores.py > vetores.txt
+g++ -std=c++17 -I../../src -Istub -o teste test_digital_key.cpp \
+    ../../src/digital_key.cpp ../../src/aes_cmac.cpp -lcrypto
+./teste $(tr '\n' ' ' < vetores.txt)
+\end{verbatim}
+
+Os sete casos desse teste produziram a decisão esperada. O teste ampliado, cujos resultados estão no Quadro~\ref{qua:teste-janela}, é executado por:
+
+\begin{verbatim}
+g++ -std=c++17 -I../../src -Istub -o janela test_janela.cpp \
+    ../../src/digital_key.cpp ../../src/aes_cmac.cpp -lcrypto
+./janela
+\end{verbatim}
+
+\begin{quadro}[htbp]
+    \caption{Casos do teste ampliado da decisão local}
+    \label{qua:teste-janela}
+    \footnotesize
+    \begin{tabular}{|p{0.04\textwidth}|p{0.48\textwidth}|p{0.22\textwidth}|p{0.12\textwidth}|}
+        \hline
+        \textbf{N.} & \textbf{Caso} & \textbf{Decisão esperada} & \textbf{Resultado} \\ \hline
+        1 & Chave expirada, relógio não ajustado & Aceita (comportamento documentado) & Conforme \\ \hline
+        2 & Outra tranca, relógio não ajustado & Recusa: tranca & Conforme \\ \hline
+        3 & Chave válida, primeira apresentação & Aceita & Conforme \\ \hline
+        4 & Mesma chave, segunda apresentação & Aceita & Conforme \\ \hline
+        5 & Agora igual a \texttt{issued\_at} & Aceita & Conforme \\ \hline
+        6 & Agora um segundo antes de \texttt{issued\_at} & Recusa: não vigente & Conforme \\ \hline
+        7 & Agora um segundo antes de \texttt{expires\_at} & Aceita & Conforme \\ \hline
+        8 & Agora igual a \texttt{expires\_at} & Recusa: expirada & Conforme \\ \hline
+        9 & Agora uma hora depois de \texttt{expires\_at} & Recusa: expirada & Conforme \\ \hline
+        10 & Chave autêntica de outra tranca & Recusa: tranca & Conforme \\ \hline
+        11 a 14 & Um bit alterado em cada campo, tag mantida & Recusa: tag & Conforme \\ \hline
+        15 & Um bit alterado na tag & Recusa: tag & Conforme \\ \hline
+        16 & Tag calculada com outro segredo & Recusa: tag & Conforme \\ \hline
+        17 & Payload com 47 bytes & Recusa: comprimento & Conforme \\ \hline
+        18 & Payload com 49 bytes & Recusa: comprimento & Conforme \\ \hline
+        19 & Payload vazio & Recusa: comprimento & Conforme \\ \hline
+    \end{tabular}
+    \fonte{Elaborado pelos autores.}
+\end{quadro}
+
+Os testes foram executados em dezembro de 2026 sobre o commit \texttt{1a475c8}. Eles não substituem ensaios no dispositivo, pois não envolvem câmera, temporizador real, alimentação nem relé.

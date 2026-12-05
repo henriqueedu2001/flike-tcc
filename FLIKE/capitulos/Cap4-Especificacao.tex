@@ -81,7 +81,7 @@ A autorização é temporal: a chave digital pode ser reapresentada quantas veze
 
 \subsection{Segredo compartilhado e provisionamento}
 
-O servidor e o dispositivo associado à tranca compartilham um segredo simétrico, usado para calcular e verificar o AES-CMAC da chave digital. O protótipo assume que o fornecedor ou mantenedor grave previamente no dispositivo esse segredo e o identificador da tranca correspondente. Configuração pelo usuário, rotação e recuperação do segredo não integram o escopo desenvolvido.
+O servidor e o dispositivo associado à tranca compartilham um segredo simétrico, usado para calcular e verificar o AES-CMAC da chave digital. O protótipo assume que o fornecedor ou mantenedor grave previamente no dispositivo esse segredo e o identificador da tranca correspondente. Um script de provisionamento apoia essa gravação, mas configuração pelo usuário, rotação e recuperação do segredo não integram o escopo desenvolvido.
 
 Essa premissa exige proteger o material criptográfico tanto no servidor quanto no dispositivo. Além disso, como o verificador conhece o mesmo segredo que permite gerar uma tag válida, o mecanismo oferece autenticação e integridade sob segredo compartilhado, mas não constitui assinatura digital assimétrica nem produz não repúdio perante terceiros \cite{nist2005cmac,barker2020keymanagement}.
 
@@ -93,7 +93,7 @@ A disponibilidade local também não elimina riscos externos ao procedimento cri
 
 \subsection{Plataforma física demonstrada}
 
-O protótipo físico integra uma ESP32-CAM e sua câmera a um circuito de acionamento, uma fonte de alimentação e uma fechadura elétrica. Na demonstração de ponta a ponta, o dispositivo leu o QR Code, extraiu a chave digital, verificou o AES-CMAC e a validade, emitiu o sinal lógico de abertura, acionou o circuito de potência e destravou a fechadura. A arquitetura, o circuito elétrico, os componentes e os procedimentos empregados nessa demonstração serão documentados no Capítulo~\ref{cap:desenvolvimento}.
+O protótipo físico integra uma ESP32-CAM e sua câmera a um circuito de acionamento, uma fonte de alimentação e uma fechadura elétrica. Nas demonstrações de ponta a ponta, o dispositivo leu o QR Code, extraiu a chave digital, verificou o AES-CMAC e as demais condições, emitiu o sinal lógico de abertura, acionou o circuito de potência e destravou a fechadura. A verificação da validade temporal no dispositivo depende de uma referência de tempo, cuja obtenção é discutida no Capítulo~\ref{cap:desenvolvimento}. A arquitetura, o circuito elétrico, os componentes e os procedimentos empregados nessa demonstração serão documentados no Capítulo~\ref{cap:desenvolvimento}.
 
 O acionamento físico permanece parte do escopo e da contribuição do protótipo. Ele não foi repetido como requisito funcional autônomo porque representa o resultado final do fluxo já definido pelos requisitos de leitura, validação e decisão local.
 
